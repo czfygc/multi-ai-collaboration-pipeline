@@ -74,7 +74,7 @@ test('确认后落盘：显式确认与署名确认都能写', () => {
 
   const t2 = join(repo, 'AGENTS.md');
   writeFileSync(t2, 'x\n', 'utf8');
-  const p2 = gate.createProposal({ kind: 'write', confirmed: { by: 'opencode', reason: '本地署名确认' }, targets: [{ path: t2, content: 'y\n' }] });
+  const p2 = gate.createProposal({ kind: 'write', confirmed: { by: 'opencode', reason: '本地署名确认' }, predicted: '预期 y 落盘成功（T-531 强制档需事前预测）', targets: [{ path: t2, content: 'y\n' }] });
   assert.equal(p2.status, 'confirmed');
   assert.equal(p2.confirm_mode, 'attested');
   gate.applyProposal(p2.id);
@@ -159,4 +159,29 @@ test('提交型提案：确认后真的 git commit（未确认不提交）', () 
   } finally {
     rmSync(repo, { recursive: true, force: true });
   }
+});
+
+test('T-526 applyProposal 落盘后立即回收该提案暂存（治本）', () => {
+  const { repo, gate } = sandbox();
+  const target = join(repo, 'ISSUE_REGISTRY.json');
+  writeFileSync(target, '{}\n', 'utf8');
+  const p = gate.createProposal({ kind: 'write', confirmed: { by: 'opencode' }, targets: [{ path: target, content: '{"a":1}\n' }] });
+  const stageDir = join(gate.stagingDir, p.id);
+  assert.ok(existsSync(stageDir), '提案创建时暂存应存在');
+  gate.applyProposal(p.id);
+  assert.equal(readFileSync(target, 'utf8'), '{"a":1}\n', '内容仍须真实落盘');
+  assert.equal(existsSync(stageDir), false, '落盘后暂存应立即回收');
+  assert.ok(existsSync(join(gate.proposalsDir, p.id + '.json')), '审计 JSON 不得删');
+});
+
+test('T-526 rejectProposal 拒绝后立即回收该提案暂存，且不改目标', () => {
+  const { repo, gate } = sandbox();
+  const target = join(repo, 'ISSUE_REGISTRY.json');
+  writeFileSync(target, '{}\n', 'utf8');
+  const p = gate.createProposal({ kind: 'write', targets: [{ path: target, content: '{"a":9}\n' }] });
+  const stageDir = join(gate.stagingDir, p.id);
+  assert.ok(existsSync(stageDir), '提案创建时暂存应存在');
+  gate.rejectProposal(p.id, { by: 'kilo', reason: '-test' });
+  assert.equal(existsSync(stageDir), false, '拒绝后暂存应立即回收');
+  assert.equal(readFileSync(target, 'utf8'), '{}\n', '拒绝不得改动目标');
 });

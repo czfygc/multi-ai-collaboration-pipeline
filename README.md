@@ -98,14 +98,7 @@ Exit codes are uniform: `0 = PASS`, `1 = FAIL`, `3 = UNKNOWN` (**explicit unknow
 npm install
 ```
 
-Only `npm install` is required for the checks below. A CDP browser is **only** needed when you run the web-AI review flow (the web seats in Stage 1 / Stage 3):
-
-```powershell
-# 2. Optional — only for the web-AI review flow
-#    Launch Chrome/Edge with remote debugging on port 9222:
-#    chrome.exe --remote-debugging-port=9222 --user-data-dir="<local-dir>"
-#    The user-data-dir (chrome-cdp-profile) is local runtime data and is NOT in this repo.
-```
+`npm install` is all that is needed for the checks below. The old CDP 9222 browser channel is **retired** (T-593/T-594); web-AI review now goes through the `huashu-chrome` MCP channel (see `.agents/skills/titan-four-party-consult/`). The legacy `chrome-cdp-profile` directory is local runtime data and is NOT in this repo.
 
 ## Quick Start
 
@@ -148,7 +141,7 @@ Expected: `verify-gate.mjs` exits with code `0`, `[GATE] RESULT: OK`. All base c
 
 `orchestrator/` interacts with the integrated tools (FreeLLMAPI, sing-box) via standard HTTP/gRPC interfaces.
 
-**Telegram entry (available in this release):** message your own Telegram bot with `!titan <your task>` and the pipeline answers in the same chat. The chain is `orchestrator/titan_telegram_bot.py` → local gateway `orchestrator/titan-gateway.mjs` (127.0.0.1:5301, allow-listed Telegram user IDs only) → `orchestrate.mjs --run` → web-AI seats → execution status returned to Telegram. Tokens live only in a local git-ignored `titan_secrets.env` (never in URLs or command lines), and the entry point only dispatches allow-listed tasks — it never hands out shell or repository-file access. Setup steps: `USAGE_GUIDE.md` section 8.
+**Telegram entry (web-seat dispatch retired):** message your own Telegram bot with `!titan <your task>` and the pipeline answers in the same chat. The chain is `orchestrator/titan_telegram_bot.py` → local gateway `orchestrator/titan-gateway.mjs` (127.0.0.1:5301, allow-listed Telegram user IDs only) → `orchestrate.mjs`. The CDP 9222 / 1888 web-seat dispatch (`--run` / `--review`) is retired (T-593/T-594, T-623) and now returns a `[RETIRED]` notice instead of spawning a job; local review (`--analyze` / `--architect-local`) stays available. Tokens live only in a local git-ignored `titan_secrets.env` (never in URLs or command lines), and the entry point only dispatches allow-listed tasks — it never hands out shell or repository-file access. Setup steps: `USAGE_GUIDE.md` section 8.
 
 OpenClaw is an external open-source project for human-computer language interaction — **on the roadmap, not yet integrated** in this release. When integrated, it will widen this mobile entry point: OpenClaw is a personal AI assistant that runs on your own device and meets you in the channels you already use (Telegram, WhatsApp, Discord, iMessage, … 20+ channels plus native mobile apps), so you can drive the pipeline from your phone in a TG conversation. Concrete configs stay local.
 

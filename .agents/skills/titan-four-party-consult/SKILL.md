@@ -3,8 +3,8 @@ name: titan-four-party-consult
 description: "【评审复核】4 会诊/多方独立复核：管道模式或 4 席同题交叉审问，产出决策输入。触发词：4 会诊 / 交叉审问 / multi-review / 复杂问题问四家"
 user-invocable: true
 model-invocable: true
-version: 1.1.0
-requires: cdp-browser-9222, reviewers.yaml
+version: 1.2.0
+requires: reviewers.yaml, huashu-chrome-mcp
 tests: "manual: 对一份 fixture 报告跑四席会诊并检查 delta.md"
 provenance: original
 ---
@@ -19,7 +19,22 @@ provenance: original
 - "多模型会诊" / "cross-model review" / "multi-review dispatch"
 - "让几个 AI 一起审一下" / "交叉审计这份 artifact"
 
-启用后，Harness 按本协议全程自动执行：环境检测 → 分发 → 收集 → Layer A → Layer B → ChatGPT 裁决 → 停止。不要求用户手动开 Chrome、开 tab、跑命令。
+启用后，Harness 按本协议全程自动执行：环境检测 → 分发 → 收集 → Layer A → Layer B → ChatGPT 裁决 → 停止。不要求用户手动开浏览器、开 tab、跑命令。
+
+## 通道现状（2026-12-12 口径，READ FIRST）
+
+| 通道 | 状态 | 依据 |
+|---|---|---|
+| `127.0.0.1:9222` CDP（旧网页席注入） | **已废除**，本机现无监听；不得再作为派单前置条件 | T-593（`orchestrator/adapters/web-seat.mjs:480` 注释「9222 CDP 已废除」） |
+| 1888 天穹 `web-seat-console` | **已退役，降二线**：代码/文档保留不删，需用户拍板才重启 | T-594（`design-specs/20261212-1888退役与天穹降二线.md`） |
+| `huashu-chrome` MCP 扩展 | **现行唯一网页席通道**（用用户真 Chrome 真登录，标签后台开、用完即关） | T-592 A/B/C 全绿 + T-594 §3/§4 往返实测 |
+
+**由此得出的执行口径：**
+
+1. 本协议的「四席交叉审问」本身仍然有效，只是席位入口改走 huashu-chrome（`tabs` / `snapshot` / `read_text` 只读探针判席位在线与登录态）。
+2. `orchestrate.mjs` 的 CDP 自动派单链已退役（T-593/T-594；T-623 阶段 1 落地后 `--run/--review/--probe/--screenshot/--ensure-tabs/--architect` 统一输出 `[RETIRED]` 并 exit 2）；不得假装跑得通，也不得重开 9222。
+3. 多方交叉意见走 huashu-chrome 逐席问答 + 本地 `--analyze / --architect-local` + Layer A/Layer B 归并，同样满足「4 方会诊」的规格；不再有「重开 CDP 9222 二线兜底」这个选项。
+4. 本技能目录下原有的三个 9222 探针（`tools/_probe_chatgpt.mjs`、`tools/_reload_chatgpt.mjs`、`tools/_try_turnstile.mjs`）已于 T-610 删除（Git 历史可取回：`git show b9428a45^:.agents/skills/titan-four-party-consult/tools/<文件名>`）。
 
 ## Architectural role model (READ FIRST)
 
@@ -281,10 +296,10 @@ Future auditors must be able to answer: "where did G-04 go?"
 
 **前置检查（全过才准派单；任一不过 = 先修环境，不派单）：**
 
-1. CDP 可达：`http://127.0.0.1:9222/json/version` → 200。
-2. Chrome 带持久 profile：`--user-data-dir=<workspace>\chrome-cdp-profile`（登录/验证态跨重启保留）。
-3. `/json/list` 中 Gemini / DeepSeek / Qwen 三个 `type=page` tab 全部在线且已登录（席位名单以 reviewers.yaml enabled:true 为准）。
-4. ChatGPT tab **非挑战页**（title ≠ "Just a moment..."、url 无 `__cf_chl_`）；存疑先跑 `<workspace>\.agents\skills\titan-four-party-consult\tools\_probe_chatgpt.mjs`。
+1. 网页席通道在线：huashu-chrome MCP 可用且有可控标签（`tabs` 能列出标签）。**不再检查 9222**（`http://127.0.0.1:9222/json/version` 已随 T-593 废除，本机无监听）。
+2. 席位标签在线且已登录：`tabs` 中 Gemini / DeepSeek / Qwen 三席标签齐（席位名单以 reviewers.yaml enabled:true 为准）。缺标签由 huashu 后台开，不要求用户手开。
+3. ChatGPT tab **非挑战页**：用 `snapshot` / `read_text` 判 title ≠ "Just a moment..."、url 无 `__cf_chl_`。撞挑战 → 走 `ask` 请用户人工过验证；**禁止**自动点击 Cloudflare 挑战（旧 `tools/_try_turnstile.mjs` 已删，T-610）。
+4. `orchestrate.mjs` 的 CDP 自动链已退役（T-593/T-594；T-623 阶段 1 后 `--run/--review/...` 统一 `[RETIRED]` + exit 2）。本地改用 `--analyze / --architect-local` + huashu 逐席模式，不许把自动链报成已跑通。
 5. `reviewers.yaml` thresholds 未漂移（`blind_spot_to_delta`/`single_reviewer_to_delta` = HIGH）。
 6. 改过代码 → 先跑回归：`--analyze 66c0f00e` + `_fixture_stest2`，断言须与 `_session_memory.md` 第 2 节完全一致。
 7. 轻量冒烟（推荐）：`--analyze _fixture_stest2` 秒级验证分析链，不消耗任何外部配额。
@@ -297,15 +312,15 @@ Future auditors must be able to answer: "where did G-04 go?"
 **执行红线（违反即停止并回滚，详见 Forbidden）：**
 
 - 任一 reviewer `textLen=0` → 本次判失败，**禁止**进入 analyze/architect，先修捕获层（常见根因：Node 函数泄漏进浏览器模板 → `ReferenceError: markerEnd`）。
-- delta 无 `DELTA-###` → 走本地短路，**严禁**空/占位 delta 发 CDP 或灌 ChatGPT。
+- delta 无 `DELTA-###` → 走本地短路，**严禁**空/占位 delta 送席位或灌 ChatGPT。
 - **严禁**重复向 ChatGPT 灌相同测试 prompt（配额是资源；冒烟用 fixture，正式验收只跑一次）。
-- fresh-chat 撞挑战页 → 先 `<workspace>\.agents\skills\titan-four-party-consult\tools\_try_turnstile.mjs` 清一次；未清不准原样重试。
+- fresh-chat 撞挑战页 → 走 `ask` 请用户人工过验证（旧 `_try_turnstile.mjs` 已随 T-610 删除，禁止自动点击 Cloudflare）；未过验证不准原样重试，也不准换 prompt 硬闯。
 - artifact 中途变更（sha 漂移）→ `DISPATCH_ABORTED`；修复后以**新 sha 重派**，不复用旧 dispatch。
 
 ### Pre-dispatch
 
-1. Confirm CDP endpoint reachable: `http://127.0.0.1:9222/json/version`.
-2. If unreachable: do NOT auto-start Chrome. Instruct user to run `<workspace>\orchestrator\启动 CDP 浏览器.bat` (persistent profile keeps login/verification state).
+1. Confirm the web-seat channel is live: huashu-chrome MCP `tabs` lists a controllable tab. The legacy CDP endpoint `http://127.0.0.1:9222/json/version` is retired (T-593) and must not be used as a gate.
+2. The `orchestrate.mjs` CDP auto-chain is retired (T-593/T-594; after T-623 stage 1 `--run/--review/...` prints `[RETIRED]` and exits 2). Use local `--analyze / --architect-local` plus one-by-one huashu seats, and say so plainly — do not re-open 9222.
 3. Compute artifact SHA256. Check `dispatch-history.log`. If same SHA256 already dispatched, warn and require explicit override.
 4. Load `reviewers.yaml`. Confirm all enabled reviewer tabs are open and logged in.
 5. Record artifactSha256 before dispatch. If it changes during dispatch → `DISPATCH_ABORTED`.
@@ -374,7 +389,8 @@ After `architect-decision.md` is written: stop. Do not generate supplementary re
 - Elevating BLIND_SPOT with MEDIUM/LOW severity into DELTA.
 - Elevating SINGLE_REVIEWER with MEDIUM/LOW severity into DELTA.
 - Treating ASSUMPTION_CONFLICT as FACT_CONFLICT.
-- Asking user to manually open Chrome / tabs / run commands when CDP is up.
+- Asking user to manually open the browser / tabs / run commands when the web-seat channel (huashu-chrome) is up.
+- Auto-clicking a Cloudflare Turnstile challenge (the old `tools/_try_turnstile.mjs` was removed in T-610); hand it to the user via `ask` instead.
 - Letting reviewer A's prompt contain reviewer B's response.
 - Modifying P0 / P1-A / RD.
 - Stopping `E:\TITAN_RESEARCH`.
@@ -470,3 +486,15 @@ Quantitative tool discipline remains governed by `titan-quant-tool-discipline`. 
 - 禁止用 git author 邮箱裁定「谁写了」、裁定某端有无失职、或据此否定他端工作。
 - 出现归属争议时：回读分片与提交体，必要时 `git show --stat` + 台账；不要用 `git log --format='%ae'` 作裁定依据。
 - 入库：2026-11-18（共享记忆 `5f71e2b1-3c77-42f1-b36f-205951590de0`）。
+
+## 实施计划与回滚点（通道切换，2026-12-13，T-610）
+
+子任务（已全部落地）：
+
+1. 删除三个硬连 9222 的一次性探针：`tools/_probe_chatgpt.mjs`、`tools/_reload_chatgpt.mjs`、`tools/_try_turnstile.mjs`（依据 T-593 废除判据 + 本机 `Get-NetTCPConnection -LocalPort 9222` 监听数 0）。
+2. SKILL.md 换口径：`requires` 去 `cdp-browser-9222`、新增「通道现状」节、SOP gate 前置检查改 huashu 判据、英文 Pre-dispatch 同步、Forbidden 增「禁止自动点击 Turnstile」。
+3. `四方会诊_SOP.md` 同步：§1 前置表改 huashu 判据、§2 加自动链停摆警告、新增 §2.2 现行模式、§5 坑表换挑战处置、§6 基线把 CDP 三行标历史并新增现行通道行、§7 报告模板环境基线行更新。
+4. 结案 `design-specs/T-208-impl-plan.md` 的 A9 欠账；更新 `reviews/_final_evidence/_session_memory.md` §8 的悬空工具指引。
+5. `node orchestrator/skill-manifest.mjs apply` 重生 `SKILL_MANIFEST.json`。
+
+回滚点：`git revert <T-610 提交>` 一次即恢复三个探针与旧文档；单独取回某探针用 `git show b9428a45^:.agents/skills/titan-four-party-consult/tools/<文件名>`。范围外未动：`orchestrate.mjs` 的 CDP 派单链、`reviewers.yaml` 席位配置、`titan-cdp-browser-ops` 技能本体。

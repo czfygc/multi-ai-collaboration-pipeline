@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "generatedBy": "orchestrator/publish-sync.mjs",
   "sourceRepo": "D:/TITAN_ARCHAEOLOGY",
-  "sourceCommit": "b79551b6e14396d45f10d3a555751725f433d50e",
-  "syncedAt": "2026-11-20T14:38:57.156Z",
+  "sourceCommit": "7f90fb0173f5bcc4dada6324eadd6f24037752b7",
+  "syncedAt": "2026-12-15T09:52:21.555Z",
   "publishedFiles": 263,
-  "publishedFingerprint": "faca08dd7430beaac36c23d9100d21058e8e7ecdf98ac9372e0b520b72298fe9",
-  "note": "本仓由本地工作区的发布树同步生成；来源提交见 sourceCommit；本次 prune 剔除 17 个本地已删除的旧技能文件（T-183/b21bf968）。"
+  "publishedFingerprint": "160ba835a94948857c7c59db7b24025f0fc0c4d6e81e7f94e7c3a6e146575c66",
+  "note": "本仓由本地工作区的发布树同步生成；来源提交见 sourceCommit；禁推清单见 publish-sync.mjs NEVER_PUBLISH。"
 }

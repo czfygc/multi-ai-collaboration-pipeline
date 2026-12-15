@@ -220,3 +220,14 @@ CI 已在 `.github/workflows/ci.yml` 中追加 `ISSUE_REGISTRY JSON 校验` 步�
 
 T-132 案复现要点：done_at 从未为空（2026-10-21T01:04:02+08:00），description 早已载明"视为被后续任务吸收"；被两笔无关提交连带翻回两次。
 下一次先查 done_at/description，再查 status 字段——别只看字段。
+
+## 批量分片规范化（2026-11-23 T-452 沉淀）
+
+当掌柜显式授权对大量历史分片做**字段规范化**（如收敛反查 172 条 CV）时：
+
+1. **走 write-gate 单提案**：`createGate().createProposal({kind:'write', targets:[...], confirmed:{by,reason}})` + `applyProposal`，一次覆盖全部分片，留审计账本；不要整文件覆盖快照。
+2. **claim manifest 必须同步**：`mixed-diff-gate` 的**分片级**检查（T-352 ①）只认 `tmp/.claim-manifest.json`，**不读** `PRE_COMMIT_ALLOW_FOREIGN_REGISTRY`（该 env 只对后续快照级 diff 生效）。批量写 N 个分片后必须 `writeClaimManifest(ids)` 把这 N 个 id 加入，否则 pre-commit 必拦。加入是准确的——这些分片确为本会话所写。
+3. **重建派生快照**：`git add registry.d/*.json` 后跑 `node orchestrator/tools/ledger-shard-snapshot.mjs`（默认 = staged∪HEAD，绝不 `--resolve --yes`，后者会烘焙他端未提交分片）。
+4. **重建派生视图**：台账数据变更后，凡从台账派生的文件都要重生成（T-452 踩过：`video-ledger/VIDEO_TASKS.json` 未重生成 → `video-ledger.test.mjs` 第 6 个 fail，第一次 converge 没暴露）。命令 `node orchestrator/video-ledger.mjs --write`，再 `--check`。规划表 `.venv\Scripts\python.exe orchestrator/sync-plan-board.py --dry-run` 确认 0 行。
+5. **FAA 误报**：历史分片里的旧描述会在 staged 后被 pre-commit 的 secret-scan / VAW 重新扫到（T-161/T-119/T-197）。真误报走数据驱动白名单：`orchestrator/data/secret-scan-allowpaths.json`、`orchestrator/vaw-denylist.json` 的 `allowPaths` 加精确路径；不要改历史描述、不要 `--no-verify`。他端 WIP 文件（如 AUDIT-REPORT-*.md）触发的误报同样只加白名单，不碰他端文件。
+6. **留痕不造假**：规范化时把原值存入 `cv.legacy_status` + `normalized_by` + `normalization_note`，明确"非新增验证结论"；证据只补迁移已有路径或标注历史收账，不伪造非作者复核。最后请 Kilo 跑可复跑脚本做非作者 CV。

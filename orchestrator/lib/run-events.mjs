@@ -145,6 +145,30 @@ export function createLedger({ root, keepRuns = 50 } = {}) {
     for (const item of all.slice(keepRuns)) {
       try { rmSync(join(runsDir, item.runId + '.jsonl'), { force: true }); dropped.push(item.runId); } catch { /* 剪除失败不阻塞主链 */ }
     }
+    // T-526：兜底回收历史遗留的已完结提案暂存。返回值保持只含 run id，兼容旧调用方。
+    try { pruneStaging(); } catch { /* 清理失败不阻塞主链 */ }
+    return dropped;
+  }
+
+  // T-526：回收已完结（applied/rejected）提案的暂存字节。
+  // 只依据 proposals/*.json 的终态删除 staging/<id>，proposed/confirmed 一律保留；
+  // id 白名单正则防路径穿越；审计 JSON 永不删除（证据链完整性）。
+  function pruneStaging({ only = null } = {}) {
+    ensure();
+    if (!existsSync(proposalsDir)) return [];
+    const dropped = [];
+    for (const name of readdirSync(proposalsDir)) {
+      if (!name.endsWith('.json')) continue;
+      const id = name.slice(0, -5);
+      if (only && id !== only) continue;
+      if (!/^[A-Za-z0-9._-]+$/.test(id)) continue;
+      let p;
+      try { p = JSON.parse(readFileSync(join(proposalsDir, name), 'utf8')); } catch { continue; }
+      if (!p || (p.status !== 'applied' && p.status !== 'rejected')) continue;
+      const dir = join(stagingDir, id);
+      if (!existsSync(dir)) continue;
+      try { rmSync(dir, { recursive: true, force: true }); dropped.push(id); } catch { /* 清理失败不阻塞主链 */ }
+    }
     return dropped;
   }
 
@@ -155,9 +179,9 @@ export function createLedger({ root, keepRuns = 50 } = {}) {
     return { runId, total: events.length, counts, first: events[0] ? events[0].ts : null, last: events[events.length - 1] ? events[events.length - 1].ts : null };
   }
 
-  return { root: base, runsDir, proposalsDir, stagingDir, ensure, append, read, list, prune, summary, runFile };
+  return { root: base, runsDir, proposalsDir, stagingDir, ensure, append, read, list, prune, pruneStaging, summary, runFile };
 }
 
 export const ledger = createLedger();
-export const { append, read, list, prune } = ledger;
+export const { append, read, list, prune, pruneStaging } = ledger;
 export default ledger;

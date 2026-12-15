@@ -1,7 +1,7 @@
 ---
 name: titan-diagnosing-bugs
-description: "【排障调研】难 bug 与性能回退的诊断闭环（先建可复现反馈回路 → 最小化 → 排可证伪假设 → 一次只动一个变量 → 修完带回归测试 → 归档证据）；含未知事物探寻 SOP（本地→搜索引擎→站点取证→交叉验证→五席会诊→沉淀落盘）与「先搜后问」。触发词：诊断 / 查这个 bug / 为什么报错 / 变慢了 / 先 Google 搜 / 不知道这个 API"
-version: 1.1.0
+description: "【排障调研】难 bug/回退/挂死：先建可复现回路再排假设；含未知事物探寻 SOP。触发词：诊断 / 查这个 bug / 为什么报错 / 变慢了 / 先 Google 搜"
+version: 1.2.0
 requires: none
 tests: "manual: 造一个可复现的失败用例并走完诊断闭环"
 provenance: adapted:mattpocock/skills#unversioned-MIT
@@ -29,6 +29,8 @@ provenance: adapted:mattpocock/skills#unversioned-MIT
 
 ## 第 1 步：造反馈回路（本技能的核心）
 
+**环境/CDP/浏览器/启动类 bug**：造回路之前，先读完专用入口（launcher / `.bat` / `findChromePath` 候选 / profile `Last Version`）。不读就动 shell 桩，你以为在修 Chrome，其实在把参数转交给用户的日常 Chrome。
+
 一切后续都是机械动作。只要有一个**对这个 bug 会变红**的紧回路，原因迟早浮出来；没有回路，盯着代码看再久也没用。在这里投入不成比例的精力。
 
 构造顺序（从前往后试）：
@@ -43,6 +45,25 @@ provenance: adapted:mattpocock/skills#unversioned-MIT
 8. 二分台架：bug 出现在两个已知状态之间时，自动化"启动 X → 检查"，交给 `git bisect run`。
 9. 差分回路：同一输入分别喂新旧版本/两种配置，diff 输出。
 10. 人工回路：最后手段。用脚本驱动人点击（提示词写清每步），把人的输出再喂回回路。
+
+### 数据聚合类 bug：先跑值域直方图（2026-11-09 T-329 教训）
+
+一次把 617 个外部 `.gz` 聚合成分时 K 线，出来 35455 根里 **33986 根 close=0**。根因不是解析错，
+是原始 feed 里混了 0.3–1.1% 的**合成心跳记录**（`{"p":"0","q":"0","X":"NA"}`）——它长得跟正常成交
+一模一样，只有取值是 0。
+
+**外部数据落盘前先跑这三行，成本 30 秒，省的是整列返工：**
+
+```python
+vals = [p for p in prices]                     # 已解析的数值列
+print("n=%.0f zero=%d neg=%d" % (len(vals), sum(v==0 for v in vals), sum(v<0 for v in vals)))
+print("p01=%.4f p50=%.4f p99=%.4f" % tuple(np.percentile(vals,[1,50,99])))
+print("top5=", Counter(vals).most_common(5))   # 某个值占比 >20% 就要怀疑是占位符
+```
+
+判据：**零值/负值占比 >0.1%** 或 **单一取值占比 >20%** → 先把那个值找出来问清楚，别急着跑下游。
+不止价格：成交量、时间戳、ID 列同理（占位符 `0` / `-1` / `"NA"` 是常见形态）。
+下游先跑通再回头查值域，等于用一次完整回放换一条本可 30 秒发现的结论。
 
 ### 收紧回路
 
@@ -176,7 +197,7 @@ TITAN 附加：回归测试须登记 `orchestrator/test/SUITES.md`，证据（�
 
 ## 3. 通道二：网页 AI 席交叉审问（搜索无果/需验证时）
 
-### 3.1 席位（CDP 浏览器 `127.0.0.1:9222`，persistent profile 持登录态）
+### 3.1 席位（huashu-chrome MCP，用户真 Chrome 持登录态；旧 CDP 9222 通道已随 T-593 退役）
 
 | 席位 | URL 子串 | 备注 |
 |---|---|---|
@@ -188,8 +209,7 @@ TITAN 附加：回归测试须登记 `orchestrator/test/SUITES.md`，证据（�
 
 > 席位名单唯一事实源 = `orchestrator/reviewers.yaml`（enabled:true）；本表仅为速查。
 
-驱动方法见技能 `titan-cdp-browser-ops`（`tmp/cdp-drv.mjs` v2 + `@文件` 模式；
-重型用 playwright-core/Playwright MCP `connectOverCDP`）。**正式的评审协议**（Layer A/B/裁决）走
+驱动方法走 `huashu-chrome` MCP 逐席问答（旧 `titan-cdp-browser-ops` / CDP 9222 通道已随 T-593 退役并于 T-623 删除，不得复活）。**正式的评审协议**（Layer A/B/裁决）走
 `titan-four-party-consult`；本技能是**轻量问询**：不冻结 artifact、不做 dispatch lineage，
 但保留其两条核心纪律——席间隔离（A 的回答不进 B 的 prompt）+ 原文无损落盘。
 **席位"沉默"先排除捕获时序**：raw 短/侧栏垃圾 ≠ 席位死——按 截图→会话历史→raw 顺序复核
@@ -224,7 +244,7 @@ TITAN 附加：回归测试须登记 `orchestrator/test/SUITES.md`，证据（�
 2. **不污染**：勿在登录态 tab 里导航无关站点；勿把一个席位生成的答案粘贴进另一个席位
    （除非明确标注"另一 AI 意见，请批判"）。
 3. **不重复灌**：同一席位同一 prompt 禁止重发（配额是资源）；修正后再发须带新事实。
-4. CDP 断连 = 浏览器被关：让用户跑 `orchestrator\启动 CDP 浏览器.bat`，勿自启。
+4. 网页席通道现走 `huashu-chrome` MCP（用户真 Chrome）：席位不可用先用 `tabs` 判在线/登录态，撞挑战走 `ask` 请用户人工过；旧 CDP 9222 启动器已随 T-593/T-594 退役（T-623 改名 `.retired`），勿让用户再跑。
 
 ## 5. 实战案例（2026-10-11，cf2-522）
 
@@ -240,6 +260,7 @@ DNS/TLS 正常，但 HTTP 522；`wrangler tail` 零事件；同 worker 在 worke
   ③ 同 zone 第二个 worker（用户部署）同样 522 → **zone 级系统性**，与单 worker 无关；
 - 结论方向：免费二级子域 zone 上 Workers custom domain 边缘路由不生效（用户另购一级域名解决）。
 - 坑补记：wrangler `tail` 在该账号出现"连接成功但零事件"异常，异常文本改走 dashboard Live Logs 抓取。
+- **坑补记（2026-11-19，E批 T-433）**：改文件后 `git diff`/`git status` 一直无输出，一度以为编辑没生效 → 实为该文件被 `.gitignore` 整条忽略（V8 的 `storage/` 把源码 `storage/database.py` 也吞了，从未 tracked）。**遇 git 看不到改动先 `git check-ignore -v <path>`**，再怀疑编辑没生效；修法 `.gitignore` 改 `storage/*` + `!storage/database.py`。教训：目录级 ignore 容易连带吞源码，改 ignore 后必须 `git status` 确认源码可见。
 
 ## 6. 维护
 
@@ -287,7 +308,7 @@ git log --oneline -20 -- <路径>                                             # 
 - 优先 **DuckDuckGo html 版**（`https://html.duckduckgo.com/html/?q=...`）、Bing、Google。
 - **被挡时的替代序**（实测 2026-10-21）：
   1. DDG 返回 "bots use DuckDuckGo too / Select all squares containing a duck" → **换 Bing/Google**；
-  2. 仍挡 → **用本机 CDP 浏览器**（127.0.0.1:9222，已登录）打开 Google 搜索页，用 `Runtime.evaluate` 抓 `div.MjjYud`/`h3` 结构取标题+URL+摘要（`playwright_browser_navigate` + `browser_evaluate`）。
+  2. 仍挡 → **用 huashu-chrome MCP** 在用户真 Chrome 打开 Google 搜索页，`eval` 抓 `div.MjjYud`/`h3` 结构取标题+URL+摘要（旧 CDP 9222 方案已随 T-593 退役，不得复活）。
 - 查询词构造：`对象 + 动作 + 症状`，中英各试一遍；把站点限定词加上（`site:github.com`、`site:x.com`）。
 - 出口：拿到 ≥3 个候选来源，**列出待取证清单**（哪条结论靠哪条来源证实）。
 
@@ -352,6 +373,8 @@ git log --oneline -20 -- <路径>                                             # 
 
 ## 3. 边界与红线
 
+- **批处理/回放遇「部分失败」的输入，禁止把失败前已计算的证据**（计数、哈希链、账本、注册表）**清零**：保留前缀结果 + 逐条登记失败（FAIL 一次），并断言 `fed == ledger`——任何差值都算静默数据丢失。
+  - 实证（2026-11-10 P1_A）：14 个损坏 .gz 归档中约 373,103 条已读记录，首轮全量回放把它们的账全部清零，`fed ≠ ledger`；修复后重跑、archive 套件 10/10。此类 bug 不会被单条失败本身提醒，只能靠**对账不变量**发现。
 - **不可逆/有代价的动作**（注册账号、绑卡、下单、提交带身份信息的表单、批量发消息）：**只调研 + 出前置条件清单，等用户拍板再执行**。
   - 尤其：某平台"注册失败即占用该资源"（例：注册失败后该邮箱不能再注册）→ **必须先满足全部前置条件再提交**，不许拿唯一资源试错。
 - **不代为执行规避平台风控/地区限制/身份验证的操作**；可以整理公开信息、给出合规路径与风险。
@@ -366,7 +389,7 @@ git log --oneline -20 -- <路径>                                             # 
 | 场景 | 用哪个 |
 |---|---|
 | 会诊协议（送审/分层/裁决解析） | `titan-four-party-consult`（5 席 = role 4 + ChatGPT 裁决） |
-| 浏览器/CDP/反爬/动态页取证 | `titan-cdp-browser-ops`（§12 有 YouTube 字幕取证法） |
+| 网页席问答/动态页取证 | `huashu-chrome` MCP（经 `titan-four-party-consult` / `titan-review-channels`）；旧 `titan-cdp-browser-ops` 已随 T-593 退役并于 T-623 删除 |
 | 查错通道选型 | `titan-review-channels` |
 | 记忆读写 | `titan-cross-session-memory` |
 | 台账编辑 | `titan-registry-edit` |
@@ -374,3 +397,68 @@ git log --oneline -20 -- <路径>                                             # 
 ---
 
 *创建：2026-10-21（opencode）· 来源：T-159 Muse AI 注册调研实战（YouTube 反爬字幕取证 + Google 检索 + 三源交叉）与 T-71/T-72 网页席实战。*
+
+---
+
+## 5. 常驻服务迁移与看门狗排障检查单（T-519 实战沉淀）
+
+把本机常驻服务从一个目录迁到另一个目录、或改它的看门狗时，开工前先过这张单：
+
+1. **数据库先问 WAL**：SQLite 库若有 -wal / -shm 伴生文件，必须三件套一起迁；只拷主库会静默读到空库（T-519：新实例 total=0）。先确认旧进程已退出，再拷 db + wal + shm。
+2. **探活只用 TCP**：Windows 计划任务以 SYSTEM 主体运行时，Invoke-WebRequest 可能继承代理被拖住；多个看门狗实例会互相杀掉刚拉起的服务。存活判断用 TcpClient.ConnectAsync，HTTP 只留给明确的验收脚本。
+3. **所有会停/起服务的脚本共用同一把锁**：看门狗与每日轮转若各自停服务，会抢同一个日志文件并让对方中止。PID 锁文件放日志目录；锁持有者存活则直接退出。
+4. **日志截断失败只能降级告警，不能抛异常中止**：文件被新实例锁住时 Set-Content 会失败，此时归档副本已够用，服务重启才是第一位。
+5. **PowerShell 函数名至少两个字符**：R / W / L 等单字母是内置别名（如 r = Invoke-History），函数会静默不执行。
+6. **验收脚本必须覆盖运行时**：git 提交闸看不到仓库外的服务。每次改常驻脚本后跑运行时验收脚本（如 archive/evidence/T-519/verify-resident.mjs）；判据放在工作树/时间边界，不是提交边界。
+7. **给非作者复核的提示词先自跑**：-TotalCount N 之类截断会把关键证据切掉，造成假 FAIL（T-519 两次）。发 CV 前逐条实跑并回读输出。
+
+## 6. 改结构化文件 / 重启后台服务两条纪律（2026-11-26 T-334 复盘）
+
+1. **改 `.py`/结构化文件一律「精确行/字符串替换」，改完立即 `ast.parse` 校验**；报 `SyntaxError: '{' was never closed` 之类先定位是不是删多/删少行，**禁止整文件覆盖"修复"**（M4 第2条）。实证：`patch_full.py` 正则删 `round_mode` 行时连带删掉 config dict 闭合 `...initial_capital...},` → line 439 `return {` 报错。
+2. **绝不按 `CommandLine -match` 杀 `cmd.exe`**（会杀到 watchdog 和自己的 shell）；只 `Stop-Process -Id <我启动的 PID>`。重启后台服务用专用脚本（如 `D:\V8\restart_v8.ps1`：按 PID 停旧服务 + 清锁 + 起 daemon + 验新键），不要手搓。实证：手搓 `kill -match 'daemon\.bat'` 杀 50+ cmd 含 watchdog 与自己 → V8 全停。
+3. **验"改动生效"要验"加载新代码"的证据**：进程 CreationDate 是否新 + 输出是否出现新键（如 `paper_ladder_latest.json` 出现 `counts.open` 且无 `round_no`）；daemon 见旧服务存活就不重启，删锁 alone 不够。
+
+## 7. PID 文件与真实监听者一致性（2026-11-29 T-432 实战）
+
+常驻服务若用「pid 文件 → 进程存活」判活，必须保证 pid 文件始终指向**真正持有端口的进程**，否则陷入「陈旧 PID → 判 down → 拉新 → 新进程撞端口退出 → 又写死 PID」的幽灵重启风暴（现场每 30s 一次，restart #1350+）。
+1. **登记时机**：写 pid 必须在端口判定**之后**；撞端口退出的进程绝不写自己的 PID。反例：
+eceiver_service.py 原在 __main__ 先写 PID 再 start_receiver_gateway() 查端口，即风暴根源。
+2. **自愈**：冲突方若解析到真实监听者（psutil LISTEN owner），把 pid 文件回写为监听者 PID；解析失败时**不动文件**，绝不写死 PID。
+3. **动态状态带时点多次采样**：进程/CreationDate/端口监听/pid 文件/日志计数至少 3 次采样（间隔约 12s）再下结论；单一快照会把「真实服务稳定 + 日志狂刷重启」误判为服务反复重启。
+4. **回归测试用真子进程 + 真 socket**：预置陈旧 PID，断言冲突退出后 pid 文件等于真实监听者 PID；只 monkeypatch is_port_in_use 会漏掉 __main__ 路径。
+5. **他人 WIP 保护**：同文件已有未提交改动时，只提交本人 hunk（git diff → 过滤他人 hunk → git apply --cached），不要整文件覆盖或顺手提交他人 WIP。
+6. **PID 登记必须在原子 bind 之后（2026-11-29 二次根治）**：`is_port_in_use()` 通过 ≠ 真拿到端口，预检与 uvicorn bind 之间有 TOCTOU。先 `sock.bind()+listen()` 占住端口，再写 PID，再把 socket 交给 `uvicorn.Server(config).run(sockets=[sock])`；bind 失败抛错退出、运行期失败进程级退出，绝不留「python 活、端口死监听」的假 RUNNING。
+7. **Windows 批处理 `.bat` 必须 CRLF 行尾**：写成 LF 时 cmd.exe 会把命令截断（`'_DEF' 不是内部命令`），daemon.bat 启动即退、服务全停。改完 .bat 必须断言 `\n` 数 == `\r\n` 数；`core.autocrlf=true` 的仓 checkout 会转回 CRLF，工作树保持 CRLF 即可。
+8. **测试隔离：绝不写生产根路径**：被测代码用 `PROJECT_ROOT` 等常量时，用例必须 monkeypatch 到 `tmp_path`；测试里的"清扫"逻辑（如按命令行停进程）只许作用于自己启动的 fixture 进程，否则会把生产 daemon 杀掉。`subprocess.run(text=True)` 在 Kilo locale 下会把 UTF-8 输出解码成 None，统一 `encoding="utf-8", errors="replace"`。
+
+## 8. 探针/传感器类缺陷：失败≠读数，未知≠空闲（2026-12-10 T-584 实战）
+
+**症状画像**：日志出现**物理上不可能的读数**（服务明明在听却报「没在听」、明明有人连着却报 0 条连接）。先按「探头说谎」查，不要当业务事实。
+
+1. **独立同源对照**：换不同原语复测同一事实（netstat vs powershell/CIM；powershell 5.1 vs pwsh7；pid 交叉来源）。两源不一致 → 探头问题。
+2. **失败分支审计**：嫌疑行 = `parseInt(x) || 0`、`catch { return 0/null }`、`if (!/^\d+$/.test(out)) return { listening: false }`。任何失败都必须成为**独立状态**（unknown / probe-error），绝不并入业务值（0 / 没在听 / 空闲）——否则「有人在用」会被漏判成「空闲」而落刀。
+3. **区分真假读数**：enforce 目标没在听可能是真被停了；**shadow 目标没在听必是假的**（没人能停它）。用「谁有能力改变这个事实」来判。
+4. **修复原则**：失败重试一次 → 仍失败进 unknown；unknown 一律 fail-safe（不停、不杀、不接管）；日志必须带 exit/stderr/error code，否则下次仍不可追溯，只能像本轮一样坦白「当时触发条件不可考」。
+5. **复证要含状态切换点**：监听→停→恢复→停 必须被探头如实跟踪，且长窗口逐轮对照独立实测；只测稳定态不算数。
+6. **负结论锚带 invalidate_when**：旧取证结论（例：「清 XDG 后 service status 指向 28894」）在 CLI 版本/状态文件位置变化后自动过期；执行破坏性动作前必须重跑断言（T-582 首跑即被此条抓住）。
+
+## 实施计划与回滚点（结构自检，每单可执行）
+
+| 步 | 动作 | 验证命令 | 回滚点 |
+|----|------|----------|--------|
+| 1 | 造会红的反馈回路 | 回路命令贴出失败输出 | 无副作用（只读/隔离环境） |
+| 2 | 最小化 + 排序假设 | 每砍一刀重跑回路 | 保留原始复现脚本 |
+| 3 | 一次一变量插桩 | 探针输出对应预测 | `grep -n "\[DEBUG-"` 全清 |
+| 4 | 回归测试 → 修复 → 原始场景复跑 | `node --test orchestrator/test/<file>.test.mjs` | `git checkout -- <本轮改动>` |
+
+- **子任务粒度**：一步一个可验证动作；失败即停，不叠加修改。
+- **回滚原则**：先回到上一个绿点，再定位原因；禁止在红树上继续叠改。
+
+## MCP 桥接类故障：先分清「桥接层」与「服务层」
+
+工具调不通不等于服务坏了。服务账户（SYSTEM）会话里 `HOME`/`USERPROFILE` 可能解析到 `systemprofile`，桥接进程起不来或连不上，表现为 MCP 工具全部不可用。
+
+- **触发**：MCP 工具成批不可用、桥接启动失败或连接超时时。
+- **规则**：先看环境解析 `"HOME=$env:HOME USERPROFILE=$env:USERPROFILE"`，命中 `systemprofile` 就是环境问题；显式指定 HOME 起 stdio 探针，只认探针回包（initialize 响应）才算连通，「桥接进程启动成功」不算；桥接失败修环境，探针通但工具报错修服务/参数，两类不混用。
+- **实施计划**：环境解析 → 显式 HOME → stdio 探针 → 分层（环境/通道/服务）→ 一次修一层。
+- **回滚点**：改 HOME 或桥接配置前先记原值；修不好立即恢复原值，不留半改环境。同一错误连续 3 次即停，换假设。

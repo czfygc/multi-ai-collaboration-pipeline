@@ -97,14 +97,7 @@ node orchestrator/supervisor.mjs status
 npm install
 ```
 
-基础验证只需要 `npm install`。CDP 浏览器**仅**在运行网页 AI 审查流（阶段 1 / 阶段 3 的网页席）时才需要：
-
-```powershell
-# 2. 可选——仅网页 AI 审查流需要
-#    以远程调试模式启动 Chrome/Edge，监听 9222 端口：
-#    chrome.exe --remote-debugging-port=9222 --user-data-dir="<本地目录>"
-#    user-data-dir（chrome-cdp-profile）是本地运行时数据，不在本仓库。
-```
+基础验证只需要 `npm install`。旧 CDP 9222 网页席通道已退役（T-593/T-594）；网页 AI 审查改走 `huashu-chrome` MCP 通道（见 `.agents/skills/titan-four-party-consult/`）。旧 `chrome-cdp-profile` 目录属本地运行时数据，不在本仓库。
 
 ## 快速开始
 
@@ -147,7 +140,7 @@ node --test orchestrator/test/
 
 `orchestrator/` 通过标准 HTTP/gRPC 接口与已接入的 FreeLLMAPI / sing-box 交互。
 
-**Telegram 入口（本版本已可用）**：在 Telegram 里给自己的机器人发一条 `!titan <任务>`，流水线会在同一个会话里回你执行状态。链路是 `orchestrator/titan_telegram_bot.py` → 本地网关 `orchestrator/titan-gateway.mjs`（127.0.0.1:5301，仅放行白名单 Telegram 用户 ID）→ `orchestrate.mjs --run` → 网页 AI 席位 → 状态回传 Telegram。Token 只存在本地已 gitignore 的 `titan_secrets.env`（绝不进 URL、不进命令行），入口只派发白名单内的任务，**不提供 Shell 或仓库文件访问权**。配置步骤见 `USAGE_GUIDE.zh-CN.md` 第 8 节。
+**Telegram 入口（网页席分发已退役）**：在 Telegram 里给自己的机器人发一条 `!titan <任务>`，流水线会在同一个会话里回你执行状态。链路是 `orchestrator/titan_telegram_bot.py` → 本地网关 `orchestrator/titan-gateway.mjs`（127.0.0.1:5301，仅放行白名单 Telegram 用户 ID）→ `orchestrate.mjs`。CDP 9222 / 1888 网页席分发（`--run` / `--review`）已退役（T-593/T-594、T-623），现在只回 `[RETIRED]` 提示而不再拉起任务；本地归并（`--analyze` / `--architect-local`）仍可用。Token 只存在本地已 gitignore 的 `titan_secrets.env`（绝不进 URL、不进命令行），入口只派发白名单内的任务，**不提供 Shell 或仓库文件访问权**。配置步骤见 `USAGE_GUIDE.zh-CN.md` 第 8 节。
 
 OpenClaw 是用于人机语言交互的外部开源项目——**列入路线图，本版本尚未集成**。集成后它会把上面这个手机端入口扩展得更宽：OpenClaw 是运行在你自己的设备上的个人 AI 助手，出现在你已用的聊天渠道里（Telegram、WhatsApp、Discord、iMessage 等 20+ 渠道 + 手机原生 App），因此可以从手机上用 TG 对话驱动流水线。具体配置留在本地。
 

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
   sha256OfText, lockAlivePid, removeStaleLock,
@@ -15,7 +15,7 @@ import {
 } from '../lib/lock.mjs';
 
 let dir;
-test.beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'titan-lock-')) + '\\'; });
+test.beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'titan-lock-')) + sep; });
 test.afterEach(() => { try { rmSync(join(dir), { recursive: true, force: true }); } catch {} });
 
 // 生成一个"刚退出进程"的 PID（保证死，且几乎不可能瞬间被复用）

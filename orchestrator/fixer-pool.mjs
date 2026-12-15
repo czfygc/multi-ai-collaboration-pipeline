@@ -44,11 +44,13 @@ const ONLY = val('--wo');
 const DRY = has('--dry-run');
 if (!has('--run') && !DRY) { console.error('用法: fixer-pool.mjs --dry-run | --run [--limit N] [--wo ID]'); process.exit(2); }
 
-// 硬失败护栏：没有 API key 会让修理工 CLI 秒退 exit1（与模型无关），不许消耗工单 attempt
-if (!process.env.FREELLMAPI_API_KEY) {
+// 硬失败护栏：没有 API key 会让修理工 CLI 秒退 exit1（与模型无关），不许消耗工单 attempt。
+// --dry-run 不调用模型（只列计划），不要求 key：否则无 key 环境里 CLI 冒烟闸恒红（T-595 分诊：
+// 环境依赖红，非缺陷）。真正 --run 仍 fail-closed。
+if (!DRY && !process.env.FREELLMAPI_API_KEY) {
   try { process.env.FREELLMAPI_API_KEY = execFileSync('powershell', ['-NoProfile', '-Command', "[Environment]::GetEnvironmentVariable('FREELLMAPI_API_KEY','User')"], { encoding: 'utf8' }).trim(); } catch {}
 }
-if (!process.env.FREELLMAPI_API_KEY) {
+if (!DRY && !process.env.FREELLMAPI_API_KEY) {
   console.error('[ENV] 缺 FREELLMAPI_API_KEY —— 修理工 CLI 会秒退，本次不消耗 attempt，退出 2');
   process.exit(2);
 }

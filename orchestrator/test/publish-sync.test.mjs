@@ -8,7 +8,8 @@ import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
   listPublishedFiles, fingerprint, secretScan, computeDrift, inferSourceCommit,
-  readLedger, writeLedger, ledgerPath, isNeverPublish, sourceOf, PUBLISH_MAP
+  readLedger, writeLedger, ledgerPath, isNeverPublish, sourceOf, PUBLISH_MAP,
+  isCommitReachable, assertCommitReachable, findSourceCommitByContent
 } from '../publish-sync.mjs';
 
 function sh(cmd, args, cwd) {
@@ -61,7 +62,7 @@ test('secretScan: blocks key-bearing files and content', () => {
     // PEM 标记分两段拼接：测试源码本身不得含完整特征串（否则工具扫描会把测试文件当敏感件拦截）
     writeFileSync(join(dir, 'pem.txt'), '-----BEGIN RSA ' + 'PRIVATE KEY-----\nxx\n');
     writeFileSync(join(dir, 'path-leak.txt'), 'stored at D:/' + '\u6211\u7684\u6587\u6863/x.md\n');
-    writeFileSync(join(dir, 'user-leak.txt'), 'home: C:\\Users\\' + 'somebody\\x\n');
+    writeFileSync(join(dir, 'user-leak.txt'), 'home: ' + 'C:' + '\\\\Users\\\\somebody\\x\n');
     assert.ok(secretScan(join(dir, 'secrets.env'), 'secrets.env').some((p) => p.includes('deny-path')));
     assert.equal(secretScan(join(dir, 'good.txt'), 'good.txt').length, 0);
     assert.ok(secretScan(join(dir, 'leak.txt'), 'leak.txt').some((p) => p.includes('secret-pattern')));
@@ -210,5 +211,102 @@ test('ledger: write/read round-trip at the documented path', () => {
     assert.equal(back.publishTree, 'X');
     assert.equal(back.lastSync.publishedFingerprint, 'abc');
     assert.equal(readLedger(join(root, 'nope')), null, 'missing ledger → null');
+  } finally { sh('cmd', ['/c', 'rmdir', '/s', '/q', root]); }
+});
+
+// ---------------------------------------------------------------- 锚点根治（2026-11-14）
+
+test('isCommitReachable: real HEAD true; dead hash / injection-shaped strings false', () => {
+  const repo = makeRepo();
+  try {
+    const head = sh('git', ['rev-parse', 'HEAD'], repo);
+    assert.equal(isCommitReachable(repo, head), true);
+    assert.equal(isCommitReachable(repo, '0'.repeat(40)), false, 'all-zero hash must not be reachable');
+    assert.equal(isCommitReachable(repo, '5312824e'), false, 'short hash must not fabricate reachability');
+    assert.equal(isCommitReachable(repo, 'deadbee..HEAD'), false, 'range syntax must be rejected by format check');
+    assert.equal(isCommitReachable(repo, 'HEAD~..HEAD'), false, 'ref syntax must be rejected by format check');
+    assert.equal(isCommitReachable(repo, ''), false);
+  } finally { sh('cmd', ['/c', 'rmdir', '/s', '/q', repo]); }
+});
+
+test('assertCommitReachable: throws with repair guidance on dead anchor, passes on HEAD', () => {
+  const repo = makeRepo();
+  try {
+    const head = sh('git', ['rev-parse', 'HEAD'], repo);
+    assert.equal(assertCommitReachable(repo, head), head);
+    assert.throws(() => assertCommitReachable(repo, '0'.repeat(40), '测试锚点'), /不可达|repair/);
+  } finally { sh('cmd', ['/c', 'rmdir', '/s', '/q', repo]); }
+});
+
+function makeAnchorFixture() {
+  // 本地仓：commit1 = 发布树内容对应的状态；commit2 = 之后本地又动了 a.txt
+  const local = mkdtempSync(join(tmpdir(), 't-anchor-local-'));
+  sh('git', ['init', '-q'], local);
+  sh('git', ['config', 'user.name', 't'], local);
+  sh('git', ['config', 'user.email', 't@t'], local);
+  writeFileSync(join(local, 'a.txt'), 'A\n');
+  mkdirSync(join(local, 'sub'), { recursive: true });
+  writeFileSync(join(local, 'sub', 'b.txt'), 'B\n');
+  mkdirSync(join(local, 'docs', 'publish'), { recursive: true });
+  writeFileSync(join(local, 'docs', 'publish', 'AGENTS.md'), 'PUBLIC-RULES\n');
+  sh('git', ['add', '-A'], local);
+  sh('git', ['commit', '-q', '-m', '[T-901] state A'], local);
+  const commitA = sh('git', ['rev-parse', 'HEAD'], local);
+  writeFileSync(join(local, 'a.txt'), 'A2\n');
+  sh('git', ['add', '-A'], local);
+  sh('git', ['commit', '-q', '-m', '[T-902] a.txt bump'], local);
+  // 发布树：git 跟踪 a.txt(A) + sub/b.txt(B) + AGENTS.md(PUBLIC-RULES，经 PUBLISH_MAP 取 docs/publish/AGENTS.md)
+  const pub = mkdtempSync(join(tmpdir(), 't-anchor-pub-'));
+  sh('git', ['init', '-q'], pub);
+  sh('git', ['config', 'user.name', 't'], pub);
+  sh('git', ['config', 'user.email', 't@t'], pub);
+  writeFileSync(join(pub, 'a.txt'), 'A\n');
+  mkdirSync(join(pub, 'sub'), { recursive: true });
+  writeFileSync(join(pub, 'sub', 'b.txt'), 'B\n');
+  writeFileSync(join(pub, 'AGENTS.md'), 'PUBLIC-RULES\n');
+  sh('git', ['add', '-A'], pub);
+  sh('git', ['commit', '-q', '-m', '[T-903] publish snapshot'], pub);
+  return { local, pub, commitA };
+}
+
+test('findSourceCommitByContent: byte-matches blobs; best anchor = matching commit (PUBLISH_MAP 感知)', () => {
+  const { local, pub, commitA } = makeAnchorFixture();
+  try {
+    const files = listPublishedFiles(pub);
+    const res = findSourceCommitByContent(local, pub, files);
+    assert.equal(res.best, commitA, 'must pick the commit whose blobs match the publish tree');
+    assert.equal(res.score, 3, 'AGENTS.md via PUBLISH_MAP + a.txt + sub/b.txt all match at commitA');
+    assert.equal(res.total, 3);
+    assert.deepEqual(res.unmatched, []);
+  } finally {
+    sh('cmd', ['/c', 'rmdir', '/s', '/q', local]);
+    sh('cmd', ['/c', 'rmdir', '/s', '/q', pub]);
+  }
+});
+
+test('findSourceCommitByContent: unmatched files are reported, not hidden', () => {
+  const { local, pub } = makeAnchorFixture();
+  try {
+    // 发布树里塞一个本地从未有过的内容 → 该文件在任何提交都不匹配
+    writeFileSync(join(pub, 'a.txt'), 'A-LOCAL-NEVER-HAD\n');
+    sh('git', ['add', '-A'], pub);
+    sh('git', ['commit', '-q', '-m', '[T-904] unknown a.txt'], pub);
+    const files = listPublishedFiles(pub);
+    const res = findSourceCommitByContent(local, pub, files);
+    assert.ok(res.best, 'still finds a best anchor');
+    assert.equal(res.score, 2, 'sub/b.txt + AGENTS.md match regardless of a.txt');
+    assert.equal(res.total, 3);
+    assert.deepEqual(res.unmatched, ['a.txt']);
+  } finally {
+    sh('cmd', ['/c', 'rmdir', '/s', '/q', local]);
+    sh('cmd', ['/c', 'rmdir', '/s', '/q', pub]);
+  }
+});
+
+test('writeLedger: refuses to persist an unreachable anchor (fail-closed)', () => {
+  const root = mkdtempSync(join(tmpdir(), 't-anchor-led-'));
+  try {
+    assert.throws(() => writeLedger(root, { schemaVersion: 1, lastSync: { sourceCommit: '0'.repeat(40) } }), /不可达/);
+    assert.equal(existsSync(ledgerPath(root)), false, 'refused ledger must NOT be written');
   } finally { sh('cmd', ['/c', 'rmdir', '/s', '/q', root]); }
 });

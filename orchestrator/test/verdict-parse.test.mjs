@@ -9,11 +9,11 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { extractVerdictLines, readRawResponse } from '../lib/verdict-parse.mjs';
 
 let dir;
-before(() => { dir = mkdtempSync(join(tmpdir(), 'verdict-parse-')) + '\\'; });
+before(() => { dir = mkdtempSync(join(tmpdir(), 'verdict-parse-')) + sep; });
 after(() => { try { rmSync(join(dir), { recursive: true, force: true }); } catch {} });
 
 test('| 分隔：提取 name/verdict/reason，跳表头与分隔行', () => {

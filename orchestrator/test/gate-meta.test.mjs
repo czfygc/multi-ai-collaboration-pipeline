@@ -15,15 +15,30 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { cpSync, rmSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { resolveSandboxRoot, rmSelfOnly } from '../lib/gate-sandbox.mjs';
 
 const TEST_DIR = dirname(fileURLToPath(import.meta.url));
 const ORCH_DIR = join(TEST_DIR, '..');
 const WORKSPACE = join(TEST_DIR, '..', '..');
 // 沙箱在 orchestrator/ 之外（Node cpSync 拒绝"复制到自身子树"），但仍在工作区树内
 // （orchestrate.mjs import js-yaml 须向上解析到工作区 node_modules）。
-const SB_ROOT = join(WORKSPACE, 'tmp', 'gate-meta');
+// T-595 分诊（假红修复）：固定目录 tmp/gate-meta 在多席/并发下会互撞（前一轮残留被锁 →
+// before() 的 rmSync 抛 EBUSY → 五个子用例 1ms 全红）。改为每进程唯一目录 + 删除重试。
+// T-628①：目录再加 ticket 段（tmp/gate-meta-<ticket>-<pid>，哪件事 + 哪个进程），并允许
+// TITAN_GATE_SANDBOX 整体覆盖；清理只清自己那份（rmSelfOnly 拒通配）。判定逻辑一概不动。
+const SANDBOX = resolveSandboxRoot({ workspace: WORKSPACE });
+const SB_ROOT = SANDBOX.root;
 
-const SKIP = /audit-evidence|[\\/]test[\\/]|\.tmp-gate-meta/;
+function rmWithRetry(dir) {
+  const r = rmSelfOnly({ dir });
+  if (!r.ok) throw new Error('rmSelfOnly 失败: ' + r.error);
+}
+
+// run-events/ 是运行时数据目录（supervisor 原子写 state.json.<pid>.*.tmp、日志、锁、队列）。
+// cpSync 复制它时会撞上 supervisor 的 rename 竞态：readdir 列出 .tmp 后、lstat 前文件已被删 →
+// ENOENT 假红（2026-11-28 verify-gate 实录 B2 自检闸）。沙箱 gate 不依赖这些动态文件，直接排除。
+// 注意 lib/run-events.mjs 是模块名（后接 .mjs 不是 /），不会被本正则误伤。
+const SKIP = /audit-evidence|[\\/]test[\\/]|\.tmp-gate-meta|[\\/]run-events([\\/]|$)/;
 
 function makeSandbox(name) {
   const dst = join(SB_ROOT, 'sb-' + name);
@@ -55,7 +70,8 @@ function runGate(dir) {
     cwd: dir,
     encoding: 'utf8',
     timeout: 180000,
-    env: { ...process.env, D_TITAN_ROOT: WORKSPACE },
+    // TITAN_GATE_NESTED：沙箱 gate 是本测试的嵌套子跑，不进闸门队列（父测试闸持锁、子 gate 等锁 = 自锁死）
+    env: { ...process.env, D_TITAN_ROOT: WORKSPACE, TITAN_GATE_NESTED: '1' },
   });
 }
 
@@ -87,11 +103,11 @@ const BOMBS = [
 ];
 
 before(() => {
-  rmSync(SB_ROOT, { recursive: true, force: true });
+  rmWithRetry(SB_ROOT);
 });
 
 after(() => {
-  rmSync(SB_ROOT, { recursive: true, force: true });
+  rmWithRetry(SB_ROOT);
 });
 
 test('control: 干净沙箱 gate 全绿', () => {

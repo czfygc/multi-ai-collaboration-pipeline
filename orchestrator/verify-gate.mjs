@@ -23,9 +23,8 @@
 //                      （ufffd/nul/kunjin-kao/tangtangtang/object-object）；随机插词由
 //                      verify-after-write.mjs + vaw-denylist.json 治理。
 //   ⑩ done 无 CV 闸（T-264）-> status=done 且 cross_validation 缺失/pending/none → FAIL。
-//   ⑪ bin python 测试闸（T-260）-> bin/test_*.py 逐个真跑（pytest/unittest 混用，只看退出码）；
-//                      背景：T-260 的 anytls 回归测试曾长期不在任何闸内，红了没人知道。
-//                      解释器解析顺序 TITAN_PYTHON → python → python3 → py；都不可用则跳过。
+//   ⑪ 已退役（2026-11-25）：bin python 测试闸随 3002 / 旧 sing-box 栈一并删除，
+//      不再验证已退役对象（用户裁定：闸门验证范围只减不增）。
 //   ⑫ 资产索引闸（T-271）-> 对真实仓库做内存内 buildIndex 冒烟（ref/sourceSha256 红线字段），
 //                      落盘索引新鲜度只做 INFO 提示，不做硬失败。
 //   ⑬ 常驻上下文预算闸（T-275）-> AGENTS.md <=20000 B、titan-memory/core/CORE.md <=3000 字符；
@@ -39,21 +38,103 @@
 //                      预设置不存在或未启用该插件 → INFO 跳过；陈旧 → FAIL（修复 node orchestrator/check-ptc-preset.mjs --sync）。
 // 所有子命令带 watchdog 超时（无限递归类炸弹不会挂死闸门，超时即 FAIL）。
 
-import { readdirSync, existsSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, existsSync, readFileSync, statSync, mkdirSync, appendFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { collectPyTestFiles, resolvePython, runPyTests, describeResult } from './lib/py-test-gate.mjs';
 import { describeTestGateFailure, TEST_GATE_TIMEOUT_MS } from './lib/test-gate-report.mjs';
 import { buildIndex, ALL_KINDS } from './lib/asset-index.mjs';
 import { loadSecretRules, scanTrackedFiles } from './lib/secret-scan.mjs';
 import { MAX_FOREGROUND_WAIT_MS, auditAllowlist, isScanTarget, loadAllowlist, partitionHits, scanFiles } from './lib/pause-lint.mjs';
 import { PLUGIN_REL, checkPreset, resolvePresetPath } from './lib/preset-hash.mjs';
 import { selectTestsForChanged } from './lib/affected-tests.mjs';
+import { sweep } from './lib/run-sweep.mjs';
+import { defaultQueue, KIND_GATE } from './lib/gate-queue.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const NODE = process.execPath;
 const failures = [];
+
+// T-628② 闸门通行权队列（先到先得 + Kilo CV 优先）：全量 verify-gate 与 Kilo CV 共用一把锁，
+// 取代过去「跑前查进程、等结束」的土办法。嵌套跑（gate-meta 沙箱 gate、--runs 子跑）不进队列，
+// 否则父持权、子等父 = 自锁死。排队超时是**退出码 2**，与闸门失败（1）区分：不是代码坏了，是没轮到。
+const EXIT_QUEUED_OUT = 2;
+const GATE_NESTED = process.env.TITAN_GATE_NESTED === '1';
+const GATE_TICKET = process.env.TITAN_TICKET || 'adhoc';
+if (!GATE_NESTED) {
+  const queue = defaultQueue();
+  const pass = queue.acquire({ kind: KIND_GATE, ticket: GATE_TICKET });
+  if (!pass.ok) {
+    console.error('[GATE] 排队超时（exit ' + EXIT_QUEUED_OUT + '，非闸门失败）：前一个闸门/交叉复核还在持有通行权，'
+      + '已等 ' + pass.waitedMs + 'ms 仍未轮到（上限 ' + pass.maxWaitMs + 'ms，当时排队位置 ' + (pass.position ?? 0) + '）');
+    console.error('[GATE] 处置：用 node orchestrator/cmd/gate-queue.mjs status 看在等谁；临时验证改用 node orchestrator/gate-fast.mjs（定向测试不进队列）');
+    process.exit(EXIT_QUEUED_OUT);
+  }
+  queue.onExitRelease(pass.id);
+  console.log('[GATE] 通行权已取得（队列 kind=gate ticket=' + GATE_TICKET + ' id=' + pass.id
+    + (pass.queuedMs ? ' 排队 ' + pass.queuedMs + 'ms' : '') + '）');
+}
+
+// T-529 重复稳定性闸（T-533 B3 正名；原称「方差闸」，其实质是同 seed 同条件重跑）
+// 依据 arXiv:2608.18066：评估天然嘈杂，单次全绿可能只是噪声。
+// 用法：node orchestrator/verify-gate.mjs --runs 3 [--full] [--audit]
+// 语义：串行重跑自身 N 次（子进程剥掉 --runs 以免递归），**任一次非 0 即整体 FAIL**——2/3 绿不是绿。
+// 不带 --runs 时本段不执行；但评估链文件集内的改动在提交边界须有审计事件（见 pre-commit-check）。
+const __argv = process.argv.slice(2);
+const __runsIdx = __argv.findIndex((a) => a === '--runs' || a.startsWith('--runs='));
+if (__runsIdx >= 0) {
+  const __raw = __argv[__runsIdx].includes('=') ? __argv[__runsIdx].split('=')[1] : (__argv[__runsIdx + 1] || '');
+  const __n = Number(__raw);
+  const __cleaned = [];
+  for (let i = 0; i < __argv.length; i++) {
+    if (i === __runsIdx) {
+      if (!__argv[__runsIdx].includes('=')) i++;   // 跳过 --runs N 的值
+      continue;
+    }
+    __cleaned.push(__argv[i]);
+  }
+  if (!Number.isInteger(__n) || __n < 2) {
+    console.error('[GATE] --runs 必须是 >=2 的整数，实际: "' + __raw + '"');
+    process.exit(1);
+  }
+  console.log('[GATE-REPEAT] 重复稳定性扫描 ' + __n + ' 次（串行；任一次非 0 即整体 FAIL）');
+  const self = join(__dirname, 'verify-gate.mjs');
+  const sweepResult = await sweep({
+    runs: __n,
+    seed: Number(process.env.TITAN_GATE_SEED || 0),
+    runner: (i) => {
+      const r = spawnSync(NODE, [self, ...__cleaned], {
+        cwd: join(__dirname, '..'), encoding: 'utf8', timeout: 900000,
+        // T-628②：子跑必须标 nested——父进程已持通行权，子进程再排队就是等自己（死锁）
+        env: { ...process.env, TITAN_GATE_NESTED: '1' },
+      });
+      if (r.status === null) return 1;   // 被杀/无法启动 = 失败，不吞
+      return r.status;
+    },
+  });
+  sweepResult.codes.forEach((c, i) => console.log('[GATE-REPEAT] run ' + (i + 1) + '/' + __n + ' = ' + c));
+  console.log('[GATE-REPEAT] RESULT: ' + sweepResult.verdict
+    + '（' + (__n - sweepResult.failed) + '/' + __n + ' 通过）');
+  if (!sweepResult.passed) {
+    for (const e of sweepResult.errors) console.log('[GATE-REPEAT]   run ' + e.run + ' 异常: ' + e.error);
+  }
+  // B3：显式 --audit 写审计事件（失败也留痕），供 pre-commit 的评估链改动闸核对。
+  if (__argv.includes('--audit')) {
+    try {
+      const auditDir = join(__dirname, 'run-events');
+      mkdirSync(auditDir, { recursive: true });
+      appendFileSync(join(auditDir, 'repeat-stability.jsonl'), JSON.stringify({
+        ts: new Date().toISOString(), runs: __n, verdict: sweepResult.verdict,
+        failed: sweepResult.failed, codes: sweepResult.codes,
+        by: process.env.TITAN_ACTOR || 'unknown', args: __cleaned,
+      }) + '\n', 'utf8');
+      console.log('[GATE-REPEAT] 审计事件已写入 orchestrator/run-events/repeat-stability.jsonl');
+    } catch (e) {
+      console.error('[GATE-REPEAT] 审计事件写入失败: ' + String((e && e.message) || e));
+    }
+  }
+  process.exit(sweepResult.passed ? 0 : 1);
+}
 
 function run(label, args, opts = {}) {
   // cwd 可由 opts.cwd 覆盖：测试闸必须固化为工作区根（T-59 实证：cwd=orchestrator/ 时
@@ -108,7 +189,7 @@ for (const f of mjsFiles) {
 console.log('[GATE] -- syntax ' + syntaxOk + '/' + mjsFiles.length + ' --');
 
 // ② 导入冒烟闸门（纯库模块白名单；CLI 入口有顶层副作用，不入列）
-const LIB_MODULES = ['cdp-client.mjs', 'review-flow.mjs', 'scan-flow.mjs', 'lib/constants.mjs', 'lib/prompts.mjs', 'lib/reviewers.mjs', 'lib/history-locks.mjs', 'lib/analyze-core.mjs', 'lib/decision-api.mjs', 'lib/session-nav.mjs', 'lib/session-send.mjs', 'lib/architect.mjs', 'lib/scan-entry.mjs', 'lib/contracts.mjs', 'lib/output-sandbox.mjs', 'lib/skill-quality.mjs', 'lib/run-events.mjs', 'lib/write-gate.mjs', 'lib/test-runner.mjs', 'lib/verify-profiles.mjs', 'lib/repo-scope.mjs', 'lib/lineage.mjs', 'lib/intent.mjs', 'lib/skill-manifest.mjs', 'lib/py-test-gate.mjs', 'lib/test-gate-report.mjs'];
+const LIB_MODULES = ['cdp-client.mjs', 'review-flow.mjs', 'scan-flow.mjs', 'lib/constants.mjs', 'lib/prompts.mjs', 'lib/reviewers.mjs', 'lib/history-locks.mjs', 'lib/analyze-core.mjs', 'lib/decision-api.mjs', 'lib/session-nav.mjs', 'lib/session-send.mjs', 'lib/architect.mjs', 'lib/scan-entry.mjs', 'lib/contracts.mjs', 'lib/output-sandbox.mjs', 'lib/skill-quality.mjs', 'lib/run-events.mjs', 'lib/write-gate.mjs', 'lib/test-runner.mjs', 'lib/verify-profiles.mjs', 'lib/repo-scope.mjs', 'lib/lineage.mjs', 'lib/intent.mjs', 'lib/skill-manifest.mjs', 'lib/py-test-gate.mjs', 'lib/delvalgate-invariants.mjs', 'lib/test-gate-report.mjs', 'lib/gate-sandbox.mjs', 'lib/gate-queue.mjs'];
 let importOk = 0;
 for (const f of LIB_MODULES) {
   if (!existsSync(join(__dirname, f))) {
@@ -182,21 +263,24 @@ function collectTestFiles(dir) {
   return found.sort();
 }
 const testFiles = existsSync(testDir) ? collectTestFiles(testDir) : [];
-// T-307 效率对策：--changed / --changed-since=<rev> 只跑「受改动影响」的测试文件；默认仍全量。
-// 选择器内部任何不确定都 fail-closed 回退全量（见 lib/affected-tests.mjs 顶部纪律）。
+// T-307 效率对策（2026-11-25 用户裁定默认启用）：默认按改动选测，显式 --full 才全量。
+// 选择器内部任何不确定都 fail-closed 回退全量（见 lib/affected-tests.mjs 顶部纪律）；
+// 收窄测试面绝不能以「漏跑」为代价，判不了就跑全量。
 let runTests = testFiles;
 let changedNote = '';
 const sinceArg = process.argv.find((a) => a.startsWith('--changed-since='));
-if (process.argv.includes('--changed') || sinceArg) {
+const fullMode = process.argv.includes('--full') || process.env.TITAN_VERIFY_FULL_TESTS === '1';
+if (fullMode) {
+  changedNote = '；--full 全量模式（' + testFiles.length + '/' + testFiles.length + '）';
+} else {
   let sel;
   try {
     sel = selectTestsForChanged({ root: join(__dirname, '..'), testFiles, rev: sinceArg ? sinceArg.slice('--changed-since='.length) : null });
   } catch (err) {
-    // 选择器自身异常也必须 fail-closed 回退全量：收窄测试面绝不能以「漏跑」为代价。
     sel = { files: testFiles, mode: 'all', reason: '选择器异常 -> 全量（' + String(err && err.message).slice(0, 80) + '）' };
   }
   runTests = sel.files;
-  changedNote = '；--changed 模式 → 选中 ' + runTests.length + '/' + testFiles.length + '（' + sel.reason + '）';
+  changedNote = '；选测模式 → 选中 ' + runTests.length + '/' + testFiles.length + '（' + sel.reason + '）';
 }
 let testOk = 0;
 if (testFiles.length === 0) {
@@ -330,7 +414,11 @@ console.log('[GATE] -- template-leak 静态扫描完成（denylist ' + TEMPLATE_
 // 程序**移除 orchestrate.mjs 条目**——入口 45,833B（R3/R5/R6/R7 空壳 +2,203B 仍 ≤50KiB），
 // 全库 .mjs 均 ≤50KiB，拆分义务闭环；此后任何文件再超线按"新超线登记拆分计划"流程处理。
 const SPLIT_THRESHOLD_BYTES = 51200;
-const SIZE_LEDGER = {};
+const SIZE_LEDGER = {
+  // R1 (T-447): lib/web-seat.mjs 新超线（52672 B），因 R1 generating_selector 完成判定信号必需，先冻结只减不增；
+  // 拆分计划见 T-448 台账（目标回落≤50 KiB），上调属修宪级须用户拍板。
+  'lib/web-seat.mjs': 52672,
+};
 {
   const frozen = [];
   const sizeFails = [];
@@ -464,31 +552,6 @@ console.log('[GATE] -- 损坏词静态闸完成 --');
 }
 console.log('[GATE] -- done无CV闸完成 --');
 
-// ⑪ bin python 测试闸（T-260 复盘沉淀）：bin/test_*.py 逐个真跑，只看退出码。
-// 背景：T-260 加的 bin/test_anytls_parse.py 从落地起就不在任何闸内（本闸此前只跑 node --test），
-// 两个用例红了没人知道，直到人工结账核查才发现。教训 → 把 python 测试接进闸门。
-// 执行器在 lib/py-test-gate.mjs（可单测），目录用 D_TITAN_ROOT（沙箱跑 gate 时 bin/ 不存在 → 跳过）；
-// 解释器顺序 TITAN_PYTHON → python → python3 → py（Windows py 启动器）；全都不可用 → 跳过。
-// 测试自己负责在缺依赖时 SkipTest（例：.venv 无 fastapi），闸门不做环境分支判断。
-{
-  const repoRoot = process.env.D_TITAN_ROOT || join(__dirname, '..');
-  const binDir = join(repoRoot, 'bin');
-  const pyFiles = collectPyTestFiles(binDir);
-  if (pyFiles.length === 0) {
-    console.log('[GATE] PASS bin python 测试闸（无 bin/ 目录或无 test_*.py，跳过）');
-  } else {
-    const { python } = resolvePython({ candidates: [process.env.TITAN_PYTHON, 'python', 'python3', 'py'] });
-    if (!python) {
-      console.log('[GATE] PASS bin python 测试闸（无可用 python3 解释器，跳过 ' + pyFiles.length + ' 个文件）');
-    } else {
-      const res = runPyTests({ repoRoot, python, files: pyFiles, fullLogDir: join(repoRoot, 'tmp', 'py-test-fail-logs') });
-      const d = describeResult(res, python, binDir);
-      console.log('[GATE] ' + (d.pass ? 'PASS ' : 'FAIL ') + d.message);
-      if (!d.pass) failures.push(d.message);
-    }
-  }
-}
-console.log('[GATE] -- bin python 测试闸完成 --');
 
 // ⑫ 资产索引闸（T-271）：对真实仓库做一次**内存内** build 冒烟，验证索引机制没坏。
 // 注意：不写盘（写盘会因 generatedAt 变化让工作树恒脏）；落盘索引的新鲜度只做 INFO 提示，
@@ -632,6 +695,55 @@ console.log('[GATE] -- 前台等待闸完成 --');
     failures.push('预设哈希互锁闸 :: 条目不唯一');
   }
 }
+// ⑰ 收敛反查闸（V2 闸门升级 §8 item4，第5闸）：只在整轮/里程碑收尾显式开启
+// （--converge 或 TITAN_CONVERGE_CHECK=1），否则仅 INFO 跳过，不破坏日常全绿。
+// 对台账总账做收敛反查：四闸只查单次交付，本闸对“整轮”总账兜底——
+//   done   → cross_validation.status=pass 且 evidence 非空；
+//   in_progress → owner 非空；
+//   verifying → verifier 非空。
+// 任一不满足 → FAIL。与⑩ done无CV闸不同：⑩ 每次都查 done 无 CV，本闸只在收尾显式运行且范围更宽。
+{
+  const converge = process.argv.includes('--converge') || process.env.TITAN_CONVERGE_CHECK === '1';
+  const regPath = join(process.env.D_TITAN_ROOT || join(__dirname, '..'), 'ISSUE_REGISTRY.json');
+  function convergeFail(msg) {
+    console.log('[GATE] FAIL 收敛反查闸（第5闸） :: ' + msg);
+    failures.push('收敛反查闸（第5闸） :: ' + msg);
+  }
+  if (!converge) {
+    console.log('[GATE] INFO 收敛反查闸（第5闸）跳过：未显式开启（--converge / TITAN_CONVERGE_CHECK=1），仅在整轮/里程碑收尾运行');
+  } else if (!existsSync(regPath)) {
+    console.log('[GATE] INFO 收敛反查闸（第5闸）跳过：无台账文件');
+  } else {
+    let reg;
+    try { reg = JSON.parse(readFileSync(regPath, 'utf8')); } catch (e) { convergeFail('ISSUE_REGISTRY.json 不可解析: ' + e.message); }
+    if (reg) {
+      const issues = reg.issues || {};
+      const badDone = [], badProgress = [], badVerifying = [];
+      for (const [id, v] of Object.entries(issues)) {
+        if (!v || typeof v !== 'object') continue;
+        const st = v.status;
+        const cv = v.cross_validation || {};
+        if (st === 'done') {
+          const okCv = cv.status === 'pass';
+          const okEv = typeof v.evidence === 'object' && v.evidence !== null && Object.keys(v.evidence).length > 0;
+          if (!okCv || !okEv) badDone.push(id + '(cv=' + String(cv.status) + ', evidence=' + (okEv ? 'yes' : 'no') + ')');
+        } else if (st === 'in_progress') {
+          if (!v.owner || String(v.owner).trim() === '') badProgress.push(id + '(owner empty)');
+        } else if (st === 'verifying') {
+          if (!cv.verifier || String(cv.verifier).trim() === '') badVerifying.push(id + '(verifier empty)');
+        }
+      }
+      const problems = [...badDone, ...badProgress, ...badVerifying];
+      if (problems.length) {
+        convergeFail(problems.slice(0, 12).join('; ') + (problems.length > 12 ? ' total ' + problems.length + ' entries' : '') + ' — convergence not met; add CV/owner/verifier before closing');
+      } else {
+        const doneCount = Object.values(issues).filter((v) => v && v.status === 'done').length;
+        console.log('[GATE] PASS 收敛反查闸（第5闸）：整轮总账收敛（done=' + doneCount + ' 全部有 CV 与证据，in_progress/verifying 均有责任人）');
+      }
+    }
+  }
+}
+
 console.log('[GATE] -- 预设哈希互锁闸完成 --');
 
 console.log('');

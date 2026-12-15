@@ -8,11 +8,11 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { checkFileSanity } from '../lib/file-sanity.mjs';
 
 let dir;
-before(() => { dir = mkdtempSync(join(tmpdir(), 'file-sanity-')) + '\\'; });
+before(() => { dir = mkdtempSync(join(tmpdir(), 'file-sanity-')) + sep; });
 after(() => { try { rmSync(join(dir), { recursive: true, force: true }); } catch {} });
 
 function w(name, content) {

@@ -50,6 +50,23 @@ test('每个技能目录：frontmatter 可解析且 name 与目录一致（T-155
   }
 });
 
+test('frontmatter 无重复键（防并发会话叠加字段）', () => {
+  for (const name of skillDirs()) {
+    const raw = readFileSync(join(SKILLS_DIR, name, 'SKILL.md'), 'utf8');
+    const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    assert.ok(m, name + ': 缺 frontmatter');
+    const seen = new Set();
+    const dup = [];
+    for (const line of m[1].split(/\r?\n/)) {
+      const kv = line.match(/^([A-Za-z0-9_-]+):/);
+      if (!kv) continue;
+      if (seen.has(kv[1])) dup.push(kv[1]);
+      seen.add(kv[1]);
+    }
+    assert.deepEqual(dup, [], name + ': frontmatter 重复键 -> ' + dup.join(', '));
+  }
+});
+
 test('T-155 技能质量字段：version/requires/tests/provenance 齐全且合法', () => {
   const dirs = skillDirs();
   for (const name of dirs) {

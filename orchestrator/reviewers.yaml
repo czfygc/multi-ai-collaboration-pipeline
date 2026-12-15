@@ -131,7 +131,8 @@ reviewers_role:
     # editor_selector 兼注入复检与拖拽兜底）；发送键=button[aria-label="Submit"]（旧 *Send 已失效）；
     # 回复容器 assistant 专属=.message-bubble.rounded-3xl（用户气泡无 rounded-3xl，实探 4:3 交替验证）；
     # 文件键 input[type="file"].hidden 命中 ✓。qwen 恢复后重新探测定配再切回。
-    enabled: true
+    # 2026-11-23：qwen 早已恢复，临时备胎任务结束，按技能口径关闭（原注释要求 qwen 恢复后切回）。
+    enabled: false
     editor_selector: 'div.tiptap.ProseMirror'
     submit_selector: 'button[aria-label="Submit"]'
     editor_kind: "contenteditable"

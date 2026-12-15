@@ -13,6 +13,7 @@ import {
   DEFAULT_TASK_NAME, ENV_ALLOWLIST,
   computeBackoffMs, probePort, DEFAULT_MAX_BACKOFF_MS,
 } from '../lib/supervisor.mjs';
+import { appendDecision } from '../lib/supervisor-approvals.mjs';
 
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const CLI = fileURLToPath(new URL('../supervisor.mjs', import.meta.url));
@@ -56,6 +57,10 @@ test('job 规范校验：id / command / restart / max_restarts / env 白名单',
   assert.throws(() => normalizeJob({ id: 'x', command: ['node'], restart: 'sometimes' }), /restart 非法/);
   assert.throws(() => normalizeJob({ id: 'x', command: ['node'], max_restarts: -1 }), /max_restarts/);
   assert.throws(() => normalizeJob({ id: 'x', command: ['node'], env_allow: ['MY_API_KEY'] }), /疑似密钥变量/);
+  // T-587：健康运行重置阈值可 per-job 配置
+  assert.equal(normalizeJob({ id: 'x', command: ['node'], restart_reset_ms: 60000 }).restart_reset_ms, 60000);
+  assert.throws(() => normalizeJob({ id: 'x', command: ['node'], restart_reset_ms: -1 }), /restart_reset_ms/);
+  assert.throws(() => normalizeJob({ id: 'x', command: ['node'] }, { existing: { restart_reset_ms: -1 } }), /restart_reset_ms/);
 });
 
 test('任务清单：upsert / list / remove（临时目录）', () => {
@@ -369,9 +374,22 @@ test('acquireDaemonLock: stale lock with alive node pid must still refuse (stuck
     const lockPath = join(dir, 'daemon.lock');
     const staleIso = new Date(Date.now() - 10 * 60 * 1000).toISOString();
     writeFileSync(lockPath, JSON.stringify({ version: 'v1', pid: process.pid, started_at: staleIso, heartbeat_at: staleIso, token: 't' }), 'utf8');
-    const r = acquireDaemonLock({ lockPath, pid: process.pid + 1, isNodePid: () => true });
+    const r = acquireDaemonLock({ lockPath, pid: process.pid + 1, isNodePid: () => true, uptimeSec: 86400 });
     assert.equal(r.ok, false, 'stale lock with alive node pid must be refused');
     assert.equal(r.pid, process.pid);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('acquireDaemonLock: fresh heartbeat written before this boot must be reclaimed (2026-12-09 reboot left 3082 down)', () => {
+  const dir = tmpDir();
+  try {
+    const lockPath = join(dir, 'daemon.lock');
+    // Machine booted 10s ago; the lock heartbeat is 26s old: still "fresh" (< STALE_LOCK_MS)
+    // but written before this boot, so its daemon is already gone.
+    const recentIso = new Date(Date.now() - 26 * 1000).toISOString();
+    writeFileSync(lockPath, JSON.stringify({ version: 'v1', pid: process.pid + 1, started_at: recentIso, heartbeat_at: recentIso, token: 't' }), 'utf8');
+    const r = acquireDaemonLock({ lockPath, pid: process.pid, isNodePid: () => false, uptimeSec: 10 });
+    assert.equal(r.ok, true, 'a heartbeat from before boot must not block the daemon');
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
@@ -384,4 +402,54 @@ test('acquireDaemonLock: fresh lock refuses even when pid is non-node (heartbeat
     const r = acquireDaemonLock({ lockPath, pid: process.pid + 1, isNodePid: () => false });
     assert.equal(r.ok, false, 'fresh lock must be refused regardless of pid identity');
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// T-587：退避等待期间 retry 审批必须立即生效，不能被 nextStartAt 挡住。
+test('T-587：restarting 退避中 retry 审批立即拉起', async () => {
+  const dir = tmpDir();
+  try {
+    const jobsPath = join(dir, 'jobs.json');
+    const statePath = join(dir, 'state.json');
+    const approvalsPath = join(dir, 'approvals.jsonl');
+    writeJobs([normalizeJob({ id: 'flappy', command: ['fake'], restart: 'always', max_restarts: 10, backoff_ms: 60000, max_backoff_ms: 60000 })], jobsPath);
+    const { fn, spawned } = fakeSpawner({ fake: { exitCode: 1 } });
+    let wrote = false;
+    const spawnFn = (cmd, args, opts) => {
+      const child = fn(cmd, args, opts);
+      if (!wrote) {
+        wrote = true;
+        // 第一个子进程退出被记录（进入 pending）后再投 retry 决策
+        setTimeout(() => appendDecision(approvalsPath, { approval_id: 'test:flappy:1', job: 'flappy', reply: 1 }), 60);
+      }
+      return child;
+    };
+    await runDaemon({ jobsPath, statePath, approvalsPath, tickMs: 10, maxTicks: 60, spawnFn, ledger: null });
+    assert.ok(spawned.length >= 2, 'retry 应立即拉起新进程（实际 ' + spawned.length + ' 个），而不是等 60s 退避');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// T-587：健康运行超过阈值后重启计数清零，偶发崩溃不会累积撞 max_restarts。
+test('T-587：健康运行后重置重启计数，不撞 max_restarts', async () => {
+  const dir = tmpDir();
+  try {
+    const jobsPath = join(dir, 'jobs.json');
+    const statePath = join(dir, 'state.json');
+    writeJobs([normalizeJob({ id: 'slow-crash', command: ['slow'], restart: 'always', max_restarts: 1, backoff_ms: 0 })], jobsPath);
+    const spawned = [];
+    const spawnFn = () => {
+      const child = {
+        pid: 30000 + spawned.length, exitCode: null, kill() {},
+        on(ev, cb) { if (ev === 'exit') this._exitCb = cb; return this; },
+      };
+      spawned.push(child);
+      setTimeout(() => { child.exitCode = 1; if (child._exitCb) child._exitCb(1); }, 60);
+      return child;
+    };
+    await runDaemon({ jobsPath, statePath, tickMs: 10, maxTicks: 80, spawnFn, restartResetMs: 30, ledger: null });
+    assert.ok(spawned.length >= 3, '每次健康运行后计数应清零并继续拉起（实际 ' + spawned.length + ' 个）');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

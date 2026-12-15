@@ -10,17 +10,21 @@
 //   node orchestrator/skill-manifest.mjs categories [--write] [--json]     生成/落盘 categories.json
 //   node orchestrator/skill-manifest.mjs verify-registry [--json]          校验 registry.json
 //   node orchestrator/skill-manifest.mjs verify-categories [--json]        校验 categories.json
+//   node orchestrator/skill-manifest.mjs index [--check|--write] [--json]  技能索引（.agents/skills/README.md）
+//                                                               --check 默认：覆盖/僵尸/重复/含糊全查
+//                                                               --write：补缺失行、清僵尸行（既有行原文保留）
 // 退出码: 0=成功, 1=失败/冲突/不一致, 2=用法错误
 //
 // 红线：只读技能目录；不改目录式发现方式；并发写冲突显式失败不静默覆盖。
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   buildManifest, compareManifest, readManifest, applyManifest, verifyManifest,
-  DEFAULT_SKILLS_ROOT, DEFAULT_MANIFEST_PATH,
+  DEFAULT_SKILLS_ROOT, DEFAULT_MANIFEST_PATH, DEFAULT_INDEX_PATH,
   buildRegistry, buildCategories, applyRegistry, applyCategories, verifyRegistry, verifyCategories,
+  checkSkillIndex, reconcileSkillIndex,
 } from './lib/skill-manifest.mjs';
 import { sha256OfText } from './lib/lock.mjs';
 
@@ -38,15 +42,18 @@ const skillsRoot = resolve(flagValue('--skills-root') || DEFAULT_SKILLS_ROOT);
 const manifestPath = resolve(flagValue('--manifest') || DEFAULT_MANIFEST_PATH);
 const registryPath = resolve(flagValue('--registry') || DEFAULT_SKILLS_ROOT + '/registry.json');
 const categoriesPath = resolve(flagValue('--categories') || DEFAULT_SKILLS_ROOT + '/categories.json');
+const indexPath = resolve(flagValue('--index') || DEFAULT_INDEX_PATH);
 
 if (!cmd || argv.includes('--help') || argv.includes('-h')) {
   console.log([
-    '用法: node orchestrator/skill-manifest.mjs <status|build|apply|verify|registry|categories|verify-registry|verify-categories> [options]',
+    '用法: node orchestrator/skill-manifest.mjs <status|build|apply|verify|registry|categories|verify-registry|verify-categories|index> [options]',
     '  --skills-root <dir>   技能目录（默认 .agents/skills）',
     '  --manifest <file>     manifest 路径（默认 .agents/skills/SKILL_MANIFEST.json）',
     '  --registry <file>     registry.json 路径（默认 .agents/skills/registry.json）',
     '  --categories <file>   categories.json 路径（默认 .agents/skills/categories.json）',
-    '  --write               build/registry/categories 时直接落盘',
+    '  --index <file>        技能索引路径（默认 .agents/skills/README.md）',
+    '  --write               build/registry/categories/index 时直接落盘',
+    '  --check               index 默认行为：只查不写',
     '  --expect-sha256 <hex> apply 时的 CAS 期望哈希（不符=并发冲突，拒写）',
     '  --json                输出 JSON',
     '退出码: 0=成功 1=失败/冲突/不一致 2=用法错误',
@@ -166,5 +173,25 @@ if (cmd === 'verify-categories') {
   process.exit(r.ok ? 0 : 1);
 }
 
-console.error('未知命令: ' + cmd + '（可用: status|build|apply|verify|registry|categories|verify-registry|verify-categories）');
+if (cmd === 'index') {
+  if (argv.includes('--write')) {
+    const r = reconcileSkillIndex({ skillsRoot, indexPath });
+    if (!r.changed) {
+      console.log('[SKILL-MANIFEST] 索引已是最新（' + r.rows + ' 行）：' + indexPath);
+      process.exit(0);
+    }
+    writeFileSync(indexPath, r.content, 'utf8');
+    console.log('[SKILL-MANIFEST] 索引已写入 ' + indexPath + '（' + r.rows + ' 行，新增 ' + r.added + '，清理 ' + r.removed + '）');
+    process.exit(0);
+  }
+  const r = checkSkillIndex({ skillsRoot, indexPath });
+  if (asJson) console.log(JSON.stringify(r, null, 2));
+  else {
+    if (r.ok) console.log('[SKILL-MANIFEST] 索引体检通过（' + r.rows.length + ' 行 / ' + r.dirs.length + ' 个技能）：' + indexPath);
+    else for (const i of r.issues) console.error('[SKILL-MANIFEST] ' + i);
+  }
+  process.exit(r.ok ? 0 : 1);
+}
+
+console.error('未知命令: ' + cmd + '（可用: status|build|apply|verify|registry|categories|verify-registry|verify-categories|index）');
 process.exit(2);

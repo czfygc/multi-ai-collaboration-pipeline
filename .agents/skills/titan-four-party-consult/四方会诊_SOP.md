@@ -31,11 +31,11 @@
 
 | # | 检查项 | 命令/动作 | 通过标准 |
 |---|--------|-----------|----------|
-| 1 | CDP 端口可达 | `curl -s http://127.0.0.1:9222/json/version` | HTTP 200 + 返回 Browser/Protocol-Version |
-| 2 | Chrome 进程带持久 profile | `Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | ? CommandLine -match 'user-data-dir'` | 含 `--user-data-dir=<workspace>\chrome-cdp-profile` |
-| 3 | 三方 reviewer tab 全在线 | `curl -s http://127.0.0.1:9222/json/list \| jq '.[] \| select(.url | test("gemini|deepseek|qwen"))'` | 至少 3 个 tab，url 对应且 `type=="page"`（席位名单以 reviewers.yaml enabled 为准；2026-10-12 起 gemini/deepseek/qwen） |
-| 4 | ChatGPT tab 就绪 | `curl -s .../json/list \| jq '.[] \| select(.url | test("chatgpt"))'` | `type=="page"`，url `chatgpt.com`，**非** "Just a moment..."、非挑战页 |
-| 5 | 无遗留挑战 | `<workspace>\.agents\skills\titan-four-party-consult\tools\_probe_chatgpt.mjs` | `challenge=false, editor=true, bodyLen>100` |
+| 1 | 网页席通道在线 | huashu-chrome MCP `tabs`（列标签） | 有可控标签。**旧 `curl http://127.0.0.1:9222/json/version` 判据已随 T-593 废除，本机无监听，不得再守** |
+| 2 | 席位标签在线 | huashu `tabs` 中按 url 匹配 gemini / deepseek / qwen | 至少 3 个席位标签（名单唯一事实源 = reviewers.yaml enabled:true；2026-10-12 起 gemini/deepseek/qwen）。缺标签由 huashu 后台开，不要求用户手开 |
+| 3 | 席位已登录 | huashu `snapshot` / `read_text` 看 composer 与登录态 | composer 可见、无登录墙（Gemini 曾有地区限制 1060，见 T-594 §4，不许判通过） |
+| 4 | ChatGPT tab 就绪 | huashu `snapshot`（读 title/url） | title **非** "Just a moment..."、url 无 `__cf_chl_`、非挑战页 |
+| 5 | 自动链可用性（仅跑 orchestrate.mjs 时） | 直接看入口输出 | CDP 自动链已退役（T-593/T-594，T-623 阶段 1）：`--run/--review/...` 输出 `[RETIRED]` 且 exit 2；改用本地 `--analyze / --architect-local` + huashu 逐席模式，**不得**报自动链已跑通 |
 | 6 | reviewers.yaml thresholds 正确 | `cat orchestrator/reviewers.yaml \| grep -A5 thresholds` | `blind_spot_to_delta: HIGH; single_reviewer_to_delta: HIGH` |
 | 7 | 回归基线跑通（代码改动后必跑） | `node orchestrate.mjs --analyze 66c0f00e` + `_fixture_stest2` | 断言与 `_session_memory.md` 第 2 节完全一致 |
 
@@ -54,6 +54,7 @@ node orchestrate.mjs --review <artifact-path> --analyze --architect
 - `<artifact-path>`：待审文件/目录绝对路径（例：`<workspace>\orchestrator\orchestrate.mjs`）
 - **严禁**加 `--force` 除非明确要绕过去重重跑（且知晓后果）
 - 不要拆成多条命令跑（`--review` 单跑会卡在等待 reviewer，**必须**链式 `--analyze --architect` 让编排器自动串起）
+- ⚠️ 2026-12-12 起：该自动链的席位注入原连 CDP 9222，现已退役（T-593/T-594；T-623 阶段 1 后 `--run/--review/...` 统一 `[RETIRED]` + exit 2）。改用 §2.2 的 huashu 逐席模式 + 本地 `--analyze / --architect-local`，**不得**把自动链报成已跑通。
 
 ### 2.1 轻量冒烟测试（非正式验收，仅跑通链路）
 
@@ -64,6 +65,18 @@ node orchestrate.mjs --analyze _fixture_stest2
 
 - 仅验证 **Layer B 分析链 + architect 短路** 逻辑，不依赖外部浏览器。
 - 正式验收前先跑这一行，确保分析逻辑无回归。
+
+### 2.2 现行模式：huashu 逐席 + 本地归并（2026-12-13 起，T-610 写入）
+
+9222 废除后这是本技能**默认可用**的执行路径（不依赖 CDP、不依赖 1888）：
+
+1. 生成一个 8-hex `dispatchId`，建目录 `reviews\<dispatchId>\`，按 §4 的产物口径落 `dispatch-meta.json`（记录 artifactSha256、reviewRound、trigger）。
+2. 用 huashu-chrome 逐席问答：`tabs` 确认席位标签 → `snapshot` 定位 composer → 注入该席的 `perspective_prompt` + 待审内容 → 发送 → `read_text` 读回原文 → 原样落 `reviews\<dispatchId>\raw\<seat>` 文件。**席间严格隔离**：A 席 prompt 不得含 B 席回复。
+3. 三席原文齐后跑本地归并：`node orchestrate.mjs --analyze <dispatchId>`（八桶分类写 `layer-b\`，已实测该 standalone 模式可用）。
+4. 第四方裁决：把 `layer-b\delta.md` 交 ChatGPT 席（huashu 驱动），裁决原文落 `layer-b\architect-decision.md`；只要占位不走席位时用 `node orchestrate.mjs --architect-local <dispatchId>`。撞 Cloudflare 挑战 → 走 `ask` 请用户人工过。
+5. 验收照 §4 清单执行，输出 §7 报告。
+
+> ⚠️ 诚实标注：本模式的第 3、4 步命令已实测（`--analyze _fixture_stest2` 于 T-610 会话跑通，`issues=4 / deltas=6`）；**逐席 huashu 注入 → raw 落盘 → analyze** 的端到端串接尚未做过一次完整实测。首次正式使用前先按 §4 的目录与文件口径核对产物，再报结论。
 
 ---
 
@@ -99,7 +112,7 @@ node orchestrate.mjs --analyze _fixture_stest2
 |----|------|------|-------------------------------|
 | **reviewer textLen=0 全灭** | 三方全 `OK textLen=0` | `buildSnapshotScript`/`buildEditorStateScript` 模板里写 `markerEnd()` → 浏览器 `ReferenceError` | ✅ 已修：模板用 `${JSON.stringify(markerEnd())}` 插值；**严禁**在模板里写 Node 函数调用 |
 | **architect 捕获为空** | `ARCHITECT_CAPTURE_EMPTY` | (1) 50 字符下限误杀 32 字符短裁决；(2) ChatGPT 挑战页导致 fresh-chat 超时 | ✅ 下限 50→10；✅ 空 delta 短路（不发 CDP）；fresh-chat 30s 超时+挑战检测 |
-| **ChatGPT 反复挑战** | fresh-chat 超时/注入失败 | Cloudflare Turnstile 每次导航触发 | 1) 持久 profile（已 `--user-data-dir`）；2) 派单前跑 `tools/_probe_chatgpt.mjs`；3) 遇挑战跑 `tools/_try_turnstile.mjs` 点一次（不行再 `tools/_reload_chatgpt.mjs` 刷新重试） |
+| **ChatGPT 反复挑战** | fresh-chat 超时/注入失败 | Cloudflare Turnstile 每次导航触发 | 1) 登录态保在用户真 Chrome（现行通道 huashu-chrome；旧 `--user-data-dir` 持久 profile 属 9222 时代配置）；2) 派单前用 huashu `snapshot` 判挑战页；3) 撞挑战走 `ask` 请用户人工过验证——**禁止**自动点击 Turnstile（旧 `tools/_probe_chatgpt.mjs` / `tools/_try_turnstile.mjs` / `tools/_reload_chatgpt.mjs` 已随 T-610 删除） |
 | **空 delta 还去灌 ChatGPT** | `delta.md = "_（无 DELTA 项）_"` 还走 CDP | 无短路逻辑 | ✅ `runArchitect` 入口 `if (!/DELTA-\d{3}/.test(delta)) { 本地写占位; return }` |
 | **ChatGPT 配额耗尽** | "文件/图片/数据分析功能将于 7:51 重置" | 反复空跑测试灌 ChatGPT | **严禁**重复测试；冒烟用 fixture；正式只跑 1 次；配额耗尽 = 环境问题，非代码 bug |
 | **reviewer 正则提取失败** | `verdictLines=0` 但 `textLen>0` | verdict 表非竖线分隔 / marker 后缀未匹配 | `extractVerdictLines` 已兼容 `\t`/空格；marker 后缀已加 `#dispatch=` 防自杀 |
@@ -118,9 +131,10 @@ node orchestrate.mjs --analyze _fixture_stest2
 | 项 | 基线值 |
 |----|--------|
 | Chrome 版本 | Chrome/153.0.8010.12（playwright chromium-1243） |
-| CDP 端口 | 127.0.0.1:9222（`--remote-debugging-port=9222 --remote-debugging-address=127.0.0.1`） |
-| 持久 profile | `<workspace>\chrome-cdp-profile`（含登录态、验证 Cookie） |
-| 启动器 | `orchestrator/启动 CDP 浏览器.bat`（桌面快捷入口 `%USERPROFILE%\Desktop\CDP浏览器.bat`，两份内容同步） |
+| 网页席通道（现行） | huashu-chrome MCP 扩展（用户真 Chrome 真登录，标签后台开、用完即关）。T-592 A/B/C 全绿 + T-594 §4 往返实测 |
+| CDP 端口（历史，已废除） | 127.0.0.1:9222（`--remote-debugging-port=9222 --remote-debugging-address=127.0.0.1`）—— **2026-12-12 起废除**（T-593），本机无监听；`orchestrate.mjs` 自动链因此停摆（`orchestrator/orchestrate.mjs:514`），重开属二线兜底且需用户拍板（T-594 §5） |
+| 持久 profile（历史） | `<workspace>\chrome-cdp-profile`（含登录态、验证 Cookie）—— 属旧 9222 通道配置，保留不删 |
+| 启动器（历史） | `orchestrator/启动 CDP 浏览器.bat`（桌面快捷入口 `%USERPROFILE%\Desktop\CDP浏览器.bat`，两份内容同步）—— 文件保留，但不再是本技能指引的入口 |
 | reviewer tabs | Gemini / DeepSeek / Grok / ChatGPT 均已登录、保持打开（席位名单唯一事实源 = reviewers.yaml enabled:true；2026-10-14 qwen 服务器宕机 → 用户指令换回备胎 grok 并实探定配（editor=div.tiptap.ProseMirror / submit=button[aria-label="Submit"] / response_selector=.message-bubble.rounded-3xl），qwen 恢复后重评再切。ChatGPT 兼 architect 席，url_match `chatgpt\.com`） |
 | 网页席附件配额（2026-10-14 用户拍板） | **ChatGPT 带附件问询每日 3 次**（支持 .zip，≤512MB；单会话≤20 文件）；**Gemini 单会话≤10 文件**（skip_fresh_chat 复用页时额度被多轮分摊，第 11 个前导航新会话）；**DeepSeek 不支持 .zip**（发原始文件或 inline）；其余席位不限。派单纪律：小 artifact（<20000 字符）走 inline=零消耗；消耗 chatgpt 附件配额的 dispatch 须按 3/日记账 |
 | thresholds | `blind_spot_to_delta: HIGH; single_reviewer_to_delta: HIGH; single_reviewer_to_backlog: [LOW,MEDIUM]` |
@@ -145,7 +159,7 @@ node orchestrate.mjs --analyze _fixture_stest2
 dispatchId: <id>
 artifact: <path>
 timestamp: <ISO>
-环境基线: Chrome <ver> / CDP 9222 / profile <path>
+环境基线: 网页席通道 huashu-chrome（旧 CDP 9222 已随 T-593 废除）/ Chrome <ver>
 
 ## 结果摘要
 - Dispatch: OK / FAIL (dispatchId)

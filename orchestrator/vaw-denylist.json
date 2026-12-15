@@ -1,0 +1,91 @@
+{
+ "version": 1,
+ "note": "write 工具随机插词黑名单（数据驱动：每次返工发现新词立即追加，数据不是代码）。mode: standalone=大小写敏感独立英文词(词界匹配); cjk-word=多字中文词子串(本仓几乎不会合法出现); isolated-cjk=单个中文字符两侧不挨中文，且（与 ASCII 字母/数字相邻 或 整行无其他中文）(插入指纹；正常中文计数不报); en-in-cjk=中文主导行里孤立出现的英文词。行内含 vaw-ok 标记跳过该行。",
+ "allowPaths": [
+  "registry.d/T-119.json",
+  "registry.d/T-197.json",
+  "orchestrator/vaw-denylist.json",
+  "orchestrator/test/verify-after-write.test.mjs",
+  "orchestrator/test/titan-shell.test.mjs",
+  "ISSUE_REGISTRY.json",
+  "bin/index.html",
+  "archive/evidence/T-217/local-cline.txt",
+  "archive/evidence/T-217/local-opencode.txt",
+  "archive/evidence/T-220/kilo-cv.txt",
+  "archive/evidence/T-223/kilo-cv.txt",
+  "archive/evidence/T-228/pipeline-run-final/90e78dd7.diff",
+  "archive/evidence/T-249/kilo-verify.txt",
+  "archive/evidence/T-260/kilo-cv-t260-pytest-gate.txt",
+  "archive/evidence/T-273/tests-full.log",
+  "design-specs/dsh-system-prompt-inventory-20261104.md",
+  "design-specs/handoff-20261104-gate-red-report-to-opencode.md",
+  "archive/evidence/T-276/cv-harness-w6-testfix.md",
+  "archive/evidence/T-276/t276-repro-load.log",
+  "archive/evidence/T-342/kilo-cv.txt",
+  "archive/evidence/memory-backup-20261110/dsh_memory-2026-11-10.jsonl",
+  "archive/evidence/T-334/cline-verify-362-20261111.md",
+  "archive/evidence/T-334/cline-verify-362-20261111-v2.md",
+  "archive/evidence/T-334/20261126-paper-ladder-cycle/diff.patch",
+  "archive/evidence/T-334/20261126-paper-ladder-cycle/kilo_review2.txt",
+  "archive/evidence/T-360/misakanet-4013/orchestrator-tests-20261111.txt",
+  "archive/evidence/T-375/kilo-cv-verdict.txt",
+  "archive/evidence/repair-publish-anchor-20261114-kilo-cv.txt",
+  "archive/evidence/T-448/R2-kilo-verify.txt",
+  "archive/evidence/T-448/R2-kilo-verify-fix.txt",
+  "archive/evidence/ledger-closure-judge-20261124/kilo-verdict-2.txt",
+  "archive/evidence/ledger-closure-judge-20261124/closure-report.md",
+  "archive/evidence/T-516/kilo-cv-phase4-r1-FAIL.txt",
+  "archive/evidence/T-505/evidence-pack.md",
+  "AUDIT-REPORT-20261121.md",
+  "archive/evidence/T-535/KILO-CV.md",
+  ".agents/skills/ui-ux-pro-max/data/charts.csv",
+  ".agents/skills/ui-ux-pro-max/data/colors.csv",
+  ".agents/skills/ui-ux-pro-max/data/products.csv",
+  ".agents/skills/ui-ux-pro-max/data/styles.csv",
+  ".agents/skills/ui-ux-pro-max/data/ui-reasoning.csv",
+  ".agents/skills/ui-ux-pro-max/references/shadcn/shadcn-accessibility.md",
+  "archive/evidence/T-616/cline-cv.txt",
+  "archive/evidence/T-621/kilo-cv.txt",
+  "archive/evidence/T-624/cline-cv.txt",
+  "archive/evidence/T-624/cv-prompt.md",
+  "archive/evidence/T-629/cline-cv-T629.txt"
+ ],
+ "words": [
+  {
+   "w": "sper",
+   "mode": "standalone"
+  },
+  {
+   "w": "isme",
+   "mode": "standalone"
+  },
+  {
+   "w": "Mental",
+   "mode": "standalone"
+  },
+  {
+   "w": "Outlook",
+   "mode": "standalone"
+  },
+  {
+   "w": "Legend",
+   "mode": "standalone"
+  },
+  {
+   "w": "大河",
+   "mode": "cjk-word"
+  },
+  {
+   "w": "成套",
+   "mode": "cjk-word"
+  },
+  {
+   "w": "共",
+   "mode": "isolated-cjk"
+  },
+  {
+   "w": "Get",
+   "mode": "en-in-cjk"
+  }
+ ]
+}

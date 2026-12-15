@@ -2,7 +2,7 @@
 name: titan-handoff
 description: "【协作流程】把会话压成交接文档给别的代理/新会话：写什么、存哪、M3 纪律。触发词：交接 / 写交接文档 / 换个会话继续"
 user-invocable: true
-version: 1.2.0
+version: 1.2.1
 requires: none
 tests: "manual: 把一次会话压成交接文档并核对要点齐全"
 provenance: adapted:mattpocock/skills#unversioned-MIT
@@ -81,7 +81,7 @@ provenance: adapted:mattpocock/skills#unversioned-MIT
 <已脱敏；密钥位置用环境变量名指代，不写值>
 ```
 
-### 负结论锚（M3 · 与 titan-session-retro/titan-handoff 共用同一字句，防漂移见 orchestrator/test/m3-negative-block.test.mjs）
+### 负结论锚（M3 · 每单复盘固定段，缺一不算复盘完；与 titan-handoff 共用同一字句，防漂移见 orchestrator/test/m3-negative-block.test.mjs）
 什么方法试过没用，也要带锚，防止下次无脑重试同一个坑：
 - 什么没用：<一句话>
 - 证据哈希：<命令输出/证据文件的 SHA256，或证据文件路径+哈希>

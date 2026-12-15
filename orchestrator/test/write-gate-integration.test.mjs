@@ -98,7 +98,7 @@ test('safe-write：带 --confirm 的已确认提案可落盘', () => {
     writeFileSync(cfile, content, 'utf8');
     const b64 = join(root, 'content.b64');
     writeFileSync(b64, Buffer.from(content).toString('base64'), 'utf8');
-    const p = run(RUN_GATE, ['propose', '--target', risky, '--content-file', cfile, '--by', 'opencode'], env);
+    const p = run(RUN_GATE, ['propose', '--target', risky, '--content-file', cfile, '--by', 'opencode', '--predicted', '预期新宪法文本可落盘（T-531 强制档事前预测）'], env);
     assert.equal(p.status, 0, p.stdout + p.stderr);
     const pid = (p.stdout.match(/PROPOSAL_ID: (\S+)/) || [])[1];
     assert.ok(pid, '未拿到 proposal id');

@@ -33,16 +33,16 @@ class FakeWebSocket {
 
 test('① URL 保持 ws://（不强制 wss）', async () => {
   FakeWebSocket.reset();
-  const cdp = new CDP('ws://127.0.0.1:9222/devtools/page/abc', FakeWebSocket);
+  const cdp = new CDP('ws://127.0.0.1:9333/devtools/page/abc', FakeWebSocket);
   await cdp.connect();
   assert.equal(FakeWebSocket.instances.length, 1);
-  assert.equal(FakeWebSocket.instances[0].url, 'ws://127.0.0.1:9222/devtools/page/abc');
+  assert.equal(FakeWebSocket.instances[0].url, 'ws://127.0.0.1:9333/devtools/page/abc');
 });
 
 test('② onerror → reject，且不是 RangeError（无自递归）', async () => {
   FakeWebSocket.reset();
   FakeWebSocket.behavior = 'error';
-  const cdp = new CDP('ws://127.0.0.1:9222/x', FakeWebSocket);
+  const cdp = new CDP('ws://127.0.0.1:9333/x', FakeWebSocket);
   await assert.rejects(
     () => cdp.connect({ maxAttempts: 1 }),
     (e) => {
@@ -54,7 +54,7 @@ test('② onerror → reject，且不是 RangeError（无自递归）', async ()
 
 test('③ onopen → resolve', async () => {
   FakeWebSocket.reset();
-  const cdp = new CDP('ws://127.0.0.1:9222/x', FakeWebSocket);
+  const cdp = new CDP('ws://127.0.0.1:9333/x', FakeWebSocket);
   await cdp.connect({ maxAttempts: 1 });
   assert.equal(cdp.ws.readyState, 1);
 });
@@ -62,7 +62,7 @@ test('③ onopen → resolve', async () => {
 test('④ 重试上限：失败 maxAttempts 次后 reject，实例数=上限', async () => {
   FakeWebSocket.reset();
   FakeWebSocket.behavior = 'error';
-  const cdp = new CDP('ws://127.0.0.1:9222/x', FakeWebSocket);
+  const cdp = new CDP('ws://127.0.0.1:9333/x', FakeWebSocket);
   await assert.rejects(
     () => cdp.connect({ maxAttempts: 3, baseDelayMs: 1 }),
     (e) => /after 3 attempt/.test(e.message)
@@ -73,7 +73,7 @@ test('④ 重试上限：失败 maxAttempts 次后 reject，实例数=上限', a
 test('⑤ 尝试级超时：连接无响应 -> timeout reject（超时清理定时器）', async () => {
   FakeWebSocket.reset();
   FakeWebSocket.behavior = 'never';
-  const cdp = new CDP('ws://127.0.0.1:9222/x', FakeWebSocket);
+  const cdp = new CDP('ws://127.0.0.1:9333/x', FakeWebSocket);
   await assert.rejects(
     () => cdp.connect({ maxAttempts: 1, attemptTimeoutMs: 50 }),
     (e) => /timeout 50ms/.test(e.message)
@@ -82,7 +82,7 @@ test('⑤ 尝试级超时：连接无响应 -> timeout reject（超时清理定�
 
 test('⑥ waitForEvent：匹配会话的事件到达即解析（T-58 chooser 拦截用）', async () => {
   FakeWebSocket.reset();
-  const cdp = new CDP('ws://127.0.0.1:9222/x', FakeWebSocket);
+  const cdp = new CDP('ws://127.0.0.1:9333/x', FakeWebSocket);
   await cdp.connect({ maxAttempts: 1 });
   const ws = FakeWebSocket.instances[0];
   let received = null;
@@ -94,7 +94,7 @@ test('⑥ waitForEvent：匹配会话的事件到达即解析（T-58 chooser 拦
 
 test('⑦ waitForEvent：sessionId 不匹配不触发 + 超时 reject 且无残留 handler', async () => {
   FakeWebSocket.reset();
-  const cdp = new CDP('ws://127.0.0.1:9222/x', FakeWebSocket);
+  const cdp = new CDP('ws://127.0.0.1:9333/x', FakeWebSocket);
   await cdp.connect({ maxAttempts: 1 });
   const ws = FakeWebSocket.instances[0];
   let caught = null;

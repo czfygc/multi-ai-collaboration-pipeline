@@ -65,6 +65,16 @@ provenance: adapted:mattpocock/skills#unversioned-MIT
 - **不预支未来**：不写"以后可能要用"的测试或参数。
 - **重构不占循环**：行为不变的结构调整放到 code-review 阶段做。
 
+## 复现链强制（pstack 模式内化，2026-12-11）
+
+**复现 → 失败证据 → 修复 → 重跑 → 独立复核** 是一条不可省略的链，适用于所有 bug 修复与行为变更：
+
+1. 先复现失败并留下失败证据（命令 + 原始输出），没复现过不许声称定位到根因。
+2. 修复后重跑同一失败用例，再走独立复核（M2，作者 ≠ 验证者）。
+3. **focused-fix 例外**：小补丁若保留接口与状态语义、且有聚焦回归检查，可由一人调查 + 实现；但**复现、验证、独立复核仍然必须**——a small patch alone does not qualify。
+
+> 只取 pstack 的流程纪律，不装插件；与上面的红-绿-重构循环叠加。
+
 ## TITAN 落地约定
 
 1. **位置**：`orchestrator/test/<模块>.test.mjs`；用 `node:test` + `node:assert/strict`，零外部依赖。
@@ -156,3 +166,23 @@ node orchestrator/run-tests.mjs --cwd <workspace> --framework node
 ## 出处与许可
 
 思路借鉴 DeepSeek Harness 插件 [suimi8/dsh-test-runner](https://github.com/suimi8/dsh-test-runner)（MIT）——自动探测框架 + 只回结构化摘要。本技能是**仓内重写**：零依赖、客户端无关、可被四客户端共用，代码在 `orchestrator/lib/test-runner.mjs` + `orchestrator/run-tests.mjs`，测试在 `orchestrator/test/run-tests.test.mjs`。
+
+## 实施计划与回滚点（结构自检，每单可执行）
+
+| 步 | 动作 | 验证命令 | 回滚点 |
+|----|------|----------|--------|
+| 1 | 写红测试并确认失败原因正确 | `node --test orchestrator/test/<file>.test.mjs`（应红） | `git checkout -- orchestrator/test/<file>.test.mjs` |
+| 2 | 最小实现转绿 | 同上（应绿，用例数 > 0） | `git checkout -- <实现文件>` |
+| 3 | 进全量回归 | `node orchestrator/verify-gate.mjs` | 回到步骤 2 的绿点重来 |
+
+- **子任务粒度**：一步一个可验证动作；失败即停，不叠加修改。
+- **回滚原则**：先回到上一个绿点，再定位原因；禁止在红树上继续叠改。
+
+## 测试代码自身的语法关（加载期失败 = 0 用例执行）
+
+测试文件也是代码：它加载失败时一条用例都不会跑，整轮白等。
+
+- **触发**：编辑或新建 `orchestrator/test/<file>.test.mjs` 之后、跑测试之前。
+- **规则**：先 `node --check orchestrator/test/<file>.test.mjs`，非零退出即停；动态正则先在最小脚本里 `new RegExp(<模式>)` 编译通过再写进用例；跑完核对 `ℹ tests N`，N > 0 才算执行过（0 用例的「全绿」是假绿，按失败处理）。
+- **实施计划**：改测试 → `node --check` → `node --test` 单文件 → 用例数 > 0 → 再进全量回归。
+- **回滚点**：语法闸连续两次不过，`git checkout -- orchestrator/test/<file>.test.mjs` 回到上一提交重写，不带着坏文件跑全量。

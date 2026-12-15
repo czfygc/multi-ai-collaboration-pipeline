@@ -19,6 +19,9 @@ import { atomicWriteFileSync } from './lib/atomic-write.mjs';
 import { writeClaimManifest } from './lib/claim-manifest.mjs';
 // T-352：台账分片支持（registry.d/<id>.json 为真相源；ISSUE_REGISTRY.json 为 git-aware 聚合快照）
 import { isSharded, shardPath, aggregateGitAware, metaPayload, parseShard, SHARD_DIR, SHARD_META } from './lib/ledger-aggregate.mjs';
+// A1：delval-gate 三不变式（I-1a / I-3 / k-root，台账机械化落地，只借不变式）
+import { assertIndependentRoots, assertStaleNoResurrect } from './lib/delvalgate-invariants.mjs';
+import { VALID_STATUSES } from './lib/ledger-statuses.mjs';
 // T-269：时间戳逻辑抽到 lib/beijing-time.mjs（可单测，且与机器 TZ 无关）。
 // 旧实现先 `getTime() - off*60000` 再用本地时区取值 → UTC+8 机器上叠加两次 +8（实测偏差 8.0 小时）。
 import { nowBeijing } from './lib/beijing-time.mjs';
@@ -103,7 +106,7 @@ if (type && !validTypes.has(type)) {
   console.error('[EDIT-ISSUE] --type 必须是: ' + [...validTypes].join(', '));
   process.exit(2);
 }
-const validStatuses = new Set(['todo','claimed','in_progress','verifying','done','blocked']);
+const validStatuses = new Set(VALID_STATUSES);
 if (status && !validStatuses.has(status)) {
   console.error('[EDIT-ISSUE] --status 必须是: ' + [...validStatuses].join(', '));
   process.exit(2);
@@ -143,6 +146,26 @@ if (shardedMode) {
   }
 } else {
   prev = root.issues[id] || null;
+}
+
+// T-606 撞单硬闸：id 已存在时，只有「像新建单」的写入才拒绝，正常更新不受影响。
+// 判据：① 改 type（新单误用旧号最常见）；② 状态没变却改 title（覆盖别人在途条目的典型动作）。
+// --defer 只登记提案、不落盘，直接豁免；显式 --update 表示确要覆盖。
+// 事故：2026-12-12 新单误用已认领的 T-601，直接覆盖了另一会话的在途条目。
+const explicitUpdate = argv.includes('--update');
+const deferredProposal = argv.includes('--defer');
+if (prev && !explicitUpdate && !deferredProposal) {
+  const clashes = [];
+  const typeChanged = type !== undefined && type !== null && type !== prev.type;
+  const titleChanged = title !== undefined && title !== null && title !== prev.title;
+  const noStateChange = status === undefined || status === null || status === prev.status;
+  if (typeChanged) clashes.push('type');
+  if (titleChanged && noStateChange) clashes.push('title(状态未变)');
+  if (clashes.length) {
+    console.error(`[EDIT-ISSUE][COLLISION-GUARD] ${id} 已存在（status=${prev.status || '-'}, owner=${prev.owner || '-'}）。`);
+    console.error(`  本次试图修改: ${clashes.join(', ')}。若确属同一任务请加 --update；若是新任务请换一个未占用的 id。`);
+    process.exit(4);
+  }
 }
 
 // --fields-json <path>：从 UTF-8 JSON 文件精确回填字段（含反斜杠/长文本时免命令行转义）
@@ -386,6 +409,22 @@ const entry = {
   task_card: effTaskCard,
   fix_rounds: effFixRounds,
 };
+
+// A1 三不变式（delval-gate I-1a / I-3 / k-root，台账机械化落地）
+// I-1a：终态条目（blocked/withdrawn/superseded）不可被重复 register 翻转；--recheck 显式放行
+assertStaleNoResurrect({ prev, next: { id, status: effStatus }, recheck: argv.includes('--recheck') });
+// k-root：cv=pass 要求 ≥2 独立证据根（reviewer=owner 已在 cvGateFail 拒绝，此处机械化）。
+// A1 决策：若条目当前没有证据根（存量 cv 写入经 debug，0 根不算缺陷），minRoots 取 0 放行；
+// 一旦有证据根（≥1），必须 ≥2（重复引用折叠，不放大根）。
+if (entry.cross_validation && entry.cross_validation.status === 'pass') {
+  const roots = Object.values(entry.evidence || {});
+  assertIndependentRoots({
+    owner: entry.owner,
+    verifier: entry.cross_validation.verifier,
+    roots,
+    minRoots: roots.length ? 2 : 0,
+  });
+}
 
 // T-264 规则③（用户 m05045 批定）：新开承接单必须写明「前单为什么没落地」，否则拒绝开单。
 const FOLLOWUP_RE = /承接|修复前单|复发|重开|继续\s*T-|follow[- ]?up/i;

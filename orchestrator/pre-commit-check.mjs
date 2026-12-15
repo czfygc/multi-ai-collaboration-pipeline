@@ -2,7 +2,7 @@
 // pre-commit-check.mjs —— 提交前/CI 校验：ISSUE_REGISTRY.json 必须可解析且条目结构完整
 // 用法：node orchestrator/pre-commit-check.mjs [registry-path]
 // 退出码：0=通过，1=失败
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { gitStagedFiles, gitStagedRegularFiles } from './lib/staged-files.mjs';
@@ -12,6 +12,10 @@ import { verifyManifest, DEFAULT_MANIFEST_PATH, DEFAULT_SKILLS_ROOT } from './li
 import { runClaimGate } from './lib/claim-gate.mjs';
 import { runMixedDiffGate } from './lib/mixed-diff-gate.mjs';
 import { triage, collectWorktree } from './lib/wip-triage.mjs';
+import { check as checkGateIntegrity } from './lib/gate-integrity.mjs';
+import { check as checkRepeatStability } from './lib/repeat-stability.mjs';
+import { scanOrphans } from './lib/memory-orphan.mjs';
+import { VALID_STATUSES } from './lib/ledger-statuses.mjs';
 const registry = process.argv[2] ?? 'ISSUE_REGISTRY.json';
 const ORCH = 'orchestrator';
 let raw;
@@ -29,7 +33,7 @@ if (!root || !root.issues || typeof root.issues !== 'object' || Array.isArray(ro
 const issues = root.issues;
 const required = ['id','title','type','status','owner','description','files','evidence','cross_validation'];
 const validTypes = new Set(['feat','fix','docs','chore','refactor','test','research']);
-const validStatuses = new Set(['todo','claimed','in_progress','verifying','done','blocked']);
+const validStatuses = new Set(VALID_STATUSES);
 let failed = 0;
 let warned = 0;
 for (const [id, entry] of Object.entries(issues)) {
@@ -83,11 +87,18 @@ function runVAW(files) {
 }
 
 function runVerifyChange() {
-  const r = spawnSync(process.execPath, [join(ORCH, 'shell', 'titan-shell.mjs'), 'verify-change'], { encoding: 'utf8' });
-  if (r.status !== 0) {
-    console.error('[PRE-COMMIT][VERIFY-CHANGE-FAIL] ' + (r.stdout || '').trim().slice(0, 300));
+  // T-624：只看本次提交的暂存集。工作树里其他客户端的在途文件由它们自己的提交验收，
+  // 不再连带拦截本提交（内容级 VAW 已在前面对 staged 文件单独跑过）。
+  const r = spawnSync('git', ['diff', '--cached', '--check'], { encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+  if ((r.stdout || '').trim()) {
+    console.error('[PRE-COMMIT][VERIFY-CHANGE-FAIL] git diff --cached --check FAIL:\n' + (r.stdout || '').trim().slice(0, 300));
     return false;
   }
+  if (r.status !== 0) {
+    console.error('[PRE-COMMIT][VERIFY-CHANGE-FAIL] git diff --cached --check 执行失败 (status=' + r.status + ')');
+    return false;
+  }
+  console.log('[PRE-COMMIT][VERIFY-CHANGE] 暂存集 diff --check: PASS（工作树他人 WIP 不参与）');
   return true;
 }
 
@@ -248,6 +259,57 @@ let mixedOk = true;
   }
 }
 
+// ---------- 重复稳定性闸（T-533 B3：评估链改动不许静默退回单次）----------
+const repeatResult = checkRepeatStability({
+  repoRoot: process.cwd(),
+  stagedFiles: gitStagedFiles(process.cwd()),
+  downgrade: process.env.TITAN_REPEAT_DOWNGRADE || null,
+});
+const repeatOk = repeatResult.ok;
+if (repeatResult.hit.length) {
+  if (repeatResult.reason === 'audited') console.log('[PRE-COMMIT][REPEAT] 评估链改动有审计事件（runs >= ' + repeatResult.min_runs + '）');
+  else if (repeatResult.reason === 'downgraded') console.error('[PRE-COMMIT][REPEAT] 显式降级已留审计事件');
+  else console.error('[PRE-COMMIT][REPEAT] 拦截：评估链改动需重复稳定性审计（node orchestrator/verify-gate.mjs --runs ' +
+    repeatResult.min_runs + ' --audit）: ' + repeatResult.hit.join(', '));
+}
+
+// ---------- 记忆删除传播孤儿扫描（T-533 G）----------
+// 两个独立触发源：① memory.deleted 事件；② facts.jsonl 的 git 历史比对（事件不存在也能响）。
+const orphanScan = scanOrphans({ repoRoot: process.cwd() });
+const orphanOk = orphanScan.ok;
+if (!orphanOk) {
+  console.error('[PRE-COMMIT][MEMORY-ORPHAN] 已删除记忆 ID 仍有残留引用（触发源: ' +
+    Object.entries(orphanScan.triggers).filter(([, v]) => v).map(([k]) => k).join('+') + '）：');
+  for (const h of orphanScan.orphans.slice(0, 10)) console.error('  - ' + h.id + ' @ ' + h.file + ' [' + h.sources.join('+') + ']');
+}
+
+// ---------- 评估器完整性闸（T-529：防 evaluator tampering）----------
+// 依据 arXiv:2611.22299：自改进系统三类风险之一是「改坏自己的评分器」→ 闸从此不响。
+// 受保护闸文件被改一个字节即拦；合法改动必须走署名登记：
+//   node orchestrator/gate-integrity.mjs update --files <逗号分隔> --by <确认人>
+// fail-closed：检查本身异常也不放行（宁可拦下也别让评分器裸奔）。
+let gintOk = true;
+{
+  try {
+    const gi = checkGateIntegrity({ repoRoot: process.cwd() });
+    if (!gi.ok) {
+      gintOk = false;
+      console.error('[PRE-COMMIT][GATE-INTEGRITY] 拦截：评分器/闸文件被改动且未署名登记（evaluator tampering 防线）：');
+      for (const m of gi.mismatches) {
+        console.error('  - ' + m.file + '  登记=' + m.expected.slice(0, 12) + '… 现在=' + m.actual.slice(0, 12)
+          + '…（上次登记 by=' + m.by + ' at=' + (m.updated_at || '?') + '）');
+      }
+      for (const f of gi.missing) console.error('  - ' + f + ' 未登记（缺哈希）');
+      console.error('  确认是合法改动后登记：node orchestrator/gate-integrity.mjs update --files <逗号分隔路径> --by <确认人>');
+    } else {
+      console.log('[PRE-COMMIT][GATE-INTEGRITY] 评分器哈希一致（受保护闸文件全部匹配）');
+    }
+  } catch (e) {
+    gintOk = false;
+    console.error('[PRE-COMMIT][GATE-INTEGRITY] fail-closed：完整性检查异常 → ' + String((e && e.message) || e));
+  }
+}
+
 let wipOk = true;
 {
   const wt = collectWorktree(process.cwd());
@@ -274,11 +336,62 @@ let wipOk = true;
   }
 }
 
+// ---------- T-525 工作树卫生闸：嵌套独立仓脏态（默认 block） ----------
+// 背景（T-524 实录）：主仓 .gitignore 遮蔽 freellmapi-src（独立 .git 仓），主仓 git status 永远 clean，
+// 72 项未提交改动隐形。判据改成「Git 根清单」：主仓/工作树默认只报（提交边界天然可能脏），
+// 嵌套仓默认拦截；per-repo 与 allowDirty 走 orchestrator/config/worktree-hygiene.json。
+// 放行：PRE_COMMIT_ALLOW_DIRTY_WORKTREES=1（打印 BYPASS 全量清单留痕）。
+let wtHygieneOk = true;
+{
+  let hy;
+  try {
+    const mod = await import('./lib/worktree-hygiene.mjs');
+    const cfgPath = join(process.cwd(), 'orchestrator', 'config', 'worktree-hygiene.json');
+    let cfgRaw = null;
+    if (existsSync(cfgPath)) {
+      try { cfgRaw = JSON.parse(readFileSync(cfgPath, 'utf8')); } catch (e) {
+        console.warn('[PRE-COMMIT][WORKTREE-HYGIENE] 配置解析失败，回落默认: ' + (e && e.message ? e.message : String(e)));
+      }
+    }
+    hy = mod.inspectWorkspace({ workspaceRoot: process.cwd(), config: mod.normalizeConfig(cfgRaw) });
+  } catch (e) {
+    hy = { ok: true, error: (e && e.message ? e.message : String(e)), counts: {} };
+  }
+  if (hy.error) {
+    console.warn('[PRE-COMMIT][WORKTREE-HYGIENE] 巡检异常（不阻断）: ' + hy.error);
+  } else {
+    const bypass = String(process.env.PRE_COMMIT_ALLOW_DIRTY_WORKTREES || '') === '1';
+    const nestedDirty = (hy.repos || []).filter((r) => r.kind === 'nested');
+    for (const r of nestedDirty) {
+      const state = r.error ? '巡检失败 → ' + r.error
+        : (r.dirty
+          ? 'changed=' + r.counts.changed + ' untracked=' + r.counts.untracked + (r.allowedCount ? ' allowlisted=' + r.allowedCount : '')
+          : 'clean');
+      console.log('[PRE-COMMIT][WORKTREE-HYGIENE] nested ' + r.key + ' @' + String(r.head || '?').slice(0, 8) + ' :: ' + state);
+    }
+    if (!hy.ok && bypass) {
+      console.warn('[PRE-COMMIT][WORKTREE-HYGIENE][BYPASS] PRE_COMMIT_ALLOW_DIRTY_WORKTREES=1 显式放行（留痕）:');
+      for (const r of hy.blocked || []) console.warn('  - ' + r.key + ' (' + r.path + ')');
+    } else if (!hy.ok) {
+      wtHygieneOk = false;
+      console.error('[PRE-COMMIT][WORKTREE-HYGIENE] 拦截：嵌套独立仓有未提交改动（被 .gitignore 遮蔽，主仓 git status 看不见）：');
+      for (const r of hy.blocked || []) {
+        console.error('  - ' + r.key + ' (' + r.path + ') changed=' + r.counts.changed + ' untracked=' + r.counts.untracked);
+        for (const s of r.sample || []) console.error('      ' + s);
+      }
+      console.error('  三选一：① 提交/归档/登记台账后再提交；② 确属长期本地配置 → orchestrator/config/worktree-hygiene.json 的 allowDirty 加白（附理由）；');
+      console.error('  ③ 临时放行 PRE_COMMIT_ALLOW_DIRTY_WORKTREES=1。禁手：git clean -fd / git reset --hard / git checkout -- .（会抹掉他端 WIP）。');
+    } else {
+      console.log('[PRE-COMMIT][WORKTREE-HYGIENE] 嵌套仓无未提交改动（' + nestedDirty.length + ' 个）');
+    }
+  }
+}
+
 vcOk = runVerifyChange();
 reportEndpointDrift(); // 只提醒，不参与 vcOk 判定
 
-if (!ssOk || !vawOk || !vcOk || !manifestOk || !claimOk || !mixedOk || !wipOk || !ledgerSyncOk) {
-  console.error('[PRE-COMMIT] 预提交闸门未通过（密钥扫描/写后验证/变更验证/认领闸/台账混合 diff 闸/悬空产物闸/LEDGER-SYNC），提交被拦截。修复后重新暂存并再次提交。');
+if (!ssOk || !vawOk || !vcOk || !manifestOk || !claimOk || !mixedOk || !wipOk || !ledgerSyncOk || !wtHygieneOk || !gintOk || !repeatOk || !orphanOk) {
+  console.error('[PRE-COMMIT] 预提交闸门未通过（密钥扫描/写后验证/变更验证/认领闸/台账混合 diff 闸/悬空产物闸/LEDGER-SYNC/工作树卫生闸），提交被拦截。修复后重新暂存并再次提交。');
   process.exit(1);
 }
-console.log('[PRE-COMMIT] 预提交闸门全部通过（密钥扫描/写后验证/变更验证/认领闸/台账混合 diff 闸/悬空产物闸/LEDGER-SYNC），允许提交。');
+console.log('[PRE-COMMIT] 预提交闸门全部通过（密钥扫描/写后验证/变更验证/认领闸/台账混合 diff 闸/悬空产物闸/LEDGER-SYNC/工作树卫生闸），允许提交。');

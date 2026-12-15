@@ -28,6 +28,9 @@ export const DEFAULT_SKILLS_ROOT = join(REPO_ROOT, '.agents', 'skills');
 export const DEFAULT_MANIFEST_PATH = join(DEFAULT_SKILLS_ROOT, 'SKILL_MANIFEST.json');
 export const DEFAULT_REGISTRY_PATH = join(DEFAULT_SKILLS_ROOT, 'registry.json');
 export const DEFAULT_CATEGORIES_PATH = join(DEFAULT_SKILLS_ROOT, 'categories.json');
+// T-613：M7 技能速查表从 AGENTS.md（常驻 20KB 预算）迁到技能目录 README.md；
+// 该表是「技能什么时候用」的唯一人工维护处，registry/categories 由它派生。
+export const DEFAULT_INDEX_PATH = join(DEFAULT_SKILLS_ROOT, 'README.md');
 export const SKIP_ENTRY_DIRS = new Set(['node_modules', '.git', '__pycache__']);
 
 function sha256(buf) {
@@ -186,7 +189,7 @@ export function verifyManifest({ manifestPath = DEFAULT_MANIFEST_PATH, skillsRoo
   return { ok: issues.length === 0, issues, diff };
 }
 
-// ---------- AGENTS.md M7 表解析：提取分组与触发词 ----------
+// ---------- 技能索引（.agents/skills/README.md，原 AGENTS.md M7 表）：提取分组与触发词 ----------
 
 const GROUP_TO_CATEGORY = {
   '调用验证': 'invocation',
@@ -211,7 +214,7 @@ const EXPLICIT_TRIGGERS = {
   'titan-tdd': ['TDD', '红绿重构', '先写测试', '加回归测试', '跑测试'],
   'zero-slop': ['去冗余', '人性化', '散文审计', 'de-slop', '质量闸'],
   'titan-complex-implementation': ['写复杂逻辑', '改多个文件', '重构', '新增子系统', '动执行链'],
-  'titan-registry-edit': ['登记任务', '更新台账', '改台账', '记住这个'],
+  'titan-registry-edit': ['登记任务', '更新台账', '改台账', '记住这个', '加载记忆', '加载', '调出', '读取记忆'],
   'titan-parallel-delegation': ['并行', '委派', '分给别的客户端', '派活', '协作'],
   'titan-grilling': ['盘问我', '格栅', '把需求问清楚', 'grill'],
   'titan-handoff': ['交接', '写交接文档', '换个会话继续'],
@@ -221,7 +224,6 @@ const EXPLICIT_TRIGGERS = {
   'titan-cleanup': ['大扫除', '整合清理', '腾空间', '清理硬盘'],
   'titan-snapshot-rollback': ['快照', '回滚', '装插件前', '改配置前'],
   'documentation-writer': ['写文档', 'Diátaxis', '技术文档', 'README'],
-  'titan-cdp-browser-ops': ['浏览器操作', 'CDP', '注册账号', '填表'],
   'titan-plugin-mining': ['挖插件', '挖技能', 'plugin mining'],
   'titan-best-practices': ['最佳实践', '避坑指南', '按需加载', '技能路由'],
   'cue-omni-reader': ['解析URL', 'Cue Omni', '文档解析'],
@@ -231,12 +233,12 @@ const EXPLICIT_TRIGGERS = {
   'titan-skill-evolution': ['复盘收尾', '沉淀四件套', '演进技能', '技能回测'],
   'titan-gate-triage': ['闸门红', 'verify-gate失败', '假红', '红项归属', '修闸门'],
   'titan-secret-hygiene': ['密钥', '凭据', '泄露', 'secret scan', '轮换'],
-  'titan-headless-clients': ['后台调用', '交叉验证', '独立复核', '查错通道选型'],
+  'titan-headless-clients': ['后台调用', '交叉验证', '独立复核', '派谁', '网页席', '本地验证', '查错通道', '8方查错'],
   'titan-defect-census': ['缺陷普查', 'defect census', '全仓体检', '缺陷清单'],
 };
 
-function parseAgentsTable(agentsPath) {
-  const text = readFileSync(agentsPath, 'utf8');
+function parseSkillIndex(indexPath = DEFAULT_INDEX_PATH) {
+  const text = readFileSync(indexPath, 'utf8');
   const rows = [];
   for (const line of text.split(/\r?\n/)) {
     const m = line.match(/^\|\s*([^|]+?)\s*\|\s*`([a-z0-9-]+)`\s*\|\s*([^|]+?)\s*\|\s*$/);
@@ -307,9 +309,9 @@ function extractKeywords(whenText) {
 }
 
 // 构建 registry.json
-export function buildRegistry({ skillsRoot = DEFAULT_SKILLS_ROOT, agentsPath = join(REPO_ROOT, 'AGENTS.md') } = {}) {
+export function buildRegistry({ skillsRoot = DEFAULT_SKILLS_ROOT, indexPath = DEFAULT_INDEX_PATH } = {}) {
   const skills = buildManifest({ skillsRoot }).skills;
-  const agentsRows = parseAgentsTable(agentsPath);
+  const agentsRows = parseSkillIndex(indexPath);
   const agentsMap = new Map(agentsRows.map(r => [r.name, r]));
 
   const registrySkills = skills.map(s => {
@@ -339,8 +341,8 @@ export function buildRegistry({ skillsRoot = DEFAULT_SKILLS_ROOT, agentsPath = j
 }
 
 // 构建 categories.json
-export function buildCategories({ skillsRoot = DEFAULT_SKILLS_ROOT, agentsPath = join(REPO_ROOT, 'AGENTS.md') } = {}) {
-  const registry = buildRegistry({ skillsRoot, agentsPath });
+export function buildCategories({ skillsRoot = DEFAULT_SKILLS_ROOT, indexPath = DEFAULT_INDEX_PATH } = {}) {
+  const registry = buildRegistry({ skillsRoot, indexPath });
   const categories = {};
 
   for (const skill of registry.skills) {
@@ -374,15 +376,85 @@ export function buildCategories({ skillsRoot = DEFAULT_SKILLS_ROOT, agentsPath =
   };
 }
 
+// ---------- 技能索引维护（T-613：M7 表已迁出 AGENTS.md）----------
+
+function listSkillDirs(skillsRoot) {
+  const root = resolve(skillsRoot);
+  if (!existsSync(root)) return [];
+  return readdirSync(root, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && existsSync(join(root, e.name, 'SKILL.md')))
+    .map((e) => e.name)
+    .sort();
+}
+
+// 索引体检：每个技能恰好一行、无僵尸行、无重复、「什么时候用」够具体。
+export function checkSkillIndex({ skillsRoot = DEFAULT_SKILLS_ROOT, indexPath = DEFAULT_INDEX_PATH } = {}) {
+  if (!existsSync(indexPath)) return { ok: false, issues: ['索引不存在: ' + indexPath], rows: [], dirs: [] };
+  const rows = parseSkillIndex(indexPath);
+  const dirs = listSkillDirs(skillsRoot);
+  const issues = [];
+  const seen = new Set();
+  for (const r of rows) {
+    if (seen.has(r.name)) issues.push('索引重复行: ' + r.name);
+    seen.add(r.name);
+    if (!dirs.includes(r.name)) issues.push('僵尸行（无此技能目录）: ' + r.name);
+    if (r.when.length < 12) issues.push('「什么时候用」太短，触发不了: ' + r.name);
+    if (/相关时|视情况|酌情/.test(r.when)) issues.push('「什么时候用」太含糊: ' + r.name);
+  }
+  for (const d of dirs) if (!seen.has(d)) issues.push('未挂载（索引缺行）: ' + d);
+  return { ok: issues.length === 0, issues, rows, dirs };
+}
+
+// 补齐缺失行、清理僵尸/重复行；**既有行原文逐字保留**（不改写「什么时候用」，避免触发词漂移）。
+// 新行：分组默认「流程」，什么时候用取该技能 SKILL.md 的 description（作者可手工再调分组）。
+export function reconcileSkillIndex({ skillsRoot = DEFAULT_SKILLS_ROOT, indexPath = DEFAULT_INDEX_PATH } = {}) {
+  const text = existsSync(indexPath) ? readFileSync(indexPath, 'utf8') : '';
+  const lines = text.split(/\r?\n/);
+  const start = lines.findIndex((l) => /^\|\s*分组\s*\|/.test(l));
+  let end = start;
+  if (start >= 0) { while (end + 1 < lines.length && /^\|/.test(lines[end + 1])) end++; }
+
+  const dirs = listSkillDirs(skillsRoot);
+  const existing = start >= 0 ? parseSkillIndex(indexPath) : [];
+  const kept = [];
+  const seen = new Set();
+  for (const r of existing) {
+    if (!dirs.includes(r.name) || seen.has(r.name)) continue;
+    seen.add(r.name);
+    kept.push(r);
+  }
+  let added = 0;
+  for (const d of dirs) {
+    if (seen.has(d)) continue;
+    let desc = '';
+    try {
+      const fm = parseFrontmatter(readFileSync(join(resolve(skillsRoot), d, 'SKILL.md'), 'utf8'));
+      desc = String((fm.fields || {}).description || '').trim();
+    } catch { desc = ''; }
+    kept.push({ group: '流程', name: d, when: (desc || ('技能 ' + d)).replace(/\|/g, '／') });
+    added++;
+  }
+  const removed = existing.filter((r) => !dirs.includes(r.name)).length;
+  const table = [
+    '| 分组 | 技能（/ 命令） | 什么时候用 |',
+    '|---|---|---|',
+    ...kept.map((r) => '| ' + r.group + ' | `' + r.name + '` | ' + r.when + ' |'),
+  ];
+  const out = (start >= 0
+    ? [...lines.slice(0, start), ...table, ...lines.slice(end + 1)]
+    : [...lines, '', ...table]).join('\n');
+  return { changed: out !== text, content: out, rows: kept.length, added, removed };
+}
+
 // 写入 registry.json
 export function applyRegistry({
   registryPath = DEFAULT_REGISTRY_PATH,
   skillsRoot = DEFAULT_SKILLS_ROOT,
-  agentsPath = join(REPO_ROOT, 'AGENTS.md'),
+  indexPath = DEFAULT_INDEX_PATH,
 } = {}) {
   const current = existsSync(registryPath) ? readFileSync(registryPath, 'utf8') : '';
   const currentHash = sha256OfText(current);
-  const registry = buildRegistry({ skillsRoot, agentsPath });
+  const registry = buildRegistry({ skillsRoot, indexPath });
 
   const result = withLockedJsonWrite(registryPath, {
     baseSnapshot: currentHash,
@@ -399,11 +471,11 @@ export function applyRegistry({
 export function applyCategories({
   categoriesPath = DEFAULT_CATEGORIES_PATH,
   skillsRoot = DEFAULT_SKILLS_ROOT,
-  agentsPath = join(REPO_ROOT, 'AGENTS.md'),
+  indexPath = DEFAULT_INDEX_PATH,
 } = {}) {
   const current = existsSync(categoriesPath) ? readFileSync(categoriesPath, 'utf8') : '';
   const currentHash = sha256OfText(current);
-  const categories = buildCategories({ skillsRoot, agentsPath });
+  const categories = buildCategories({ skillsRoot, indexPath });
 
   const result = withLockedJsonWrite(categoriesPath, {
     baseSnapshot: currentHash,
@@ -420,12 +492,12 @@ export function applyCategories({
 export function verifyRegistry({
   registryPath = DEFAULT_REGISTRY_PATH,
   skillsRoot = DEFAULT_SKILLS_ROOT,
-  agentsPath = join(REPO_ROOT, 'AGENTS.md'),
+  indexPath = DEFAULT_INDEX_PATH,
 } = {}) {
   if (!existsSync(registryPath)) return { ok: false, issues: ['registry 不存在: ' + registryPath] };
   try {
     const disk = JSON.parse(readFileSync(registryPath, 'utf8'));
-    const expected = buildRegistry({ skillsRoot, agentsPath });
+    const expected = buildRegistry({ skillsRoot, indexPath });
     const issues = [];
     if (disk.schemaVersion !== 1) issues.push('registry schemaVersion 不匹配');
     if (disk.maxMatches !== 3) issues.push('registry maxMatches 应为 3');
@@ -447,12 +519,12 @@ export function verifyRegistry({
 export function verifyCategories({
   categoriesPath = DEFAULT_CATEGORIES_PATH,
   skillsRoot = DEFAULT_SKILLS_ROOT,
-  agentsPath = join(REPO_ROOT, 'AGENTS.md'),
+  indexPath = DEFAULT_INDEX_PATH,
 } = {}) {
   if (!existsSync(categoriesPath)) return { ok: false, issues: ['categories 不存在: ' + categoriesPath] };
   try {
     const disk = JSON.parse(readFileSync(categoriesPath, 'utf8'));
-    const expected = buildCategories({ skillsRoot, agentsPath });
+    const expected = buildCategories({ skillsRoot, indexPath });
     const issues = [];
     if (disk.schemaVersion !== 1) issues.push('categories schemaVersion 不匹配');
     if (!disk.categories || typeof disk.categories !== 'object') issues.push('categories.categories 必须是对象');
@@ -478,9 +550,9 @@ export function verifyCategories({
 
 export default {
   MANIFEST_SCHEMA_VERSION, DEFAULT_SKILLS_ROOT, DEFAULT_MANIFEST_PATH,
-  DEFAULT_REGISTRY_PATH, DEFAULT_CATEGORIES_PATH,
+  DEFAULT_REGISTRY_PATH, DEFAULT_CATEGORIES_PATH, DEFAULT_INDEX_PATH,
   listSkillFiles, parseProvenance, buildSkillEntry, buildManifest, compareManifest,
   readManifest, applyManifest, verifyManifest,
-  parseAgentsTable, buildRegistry, buildCategories,
+  parseSkillIndex, checkSkillIndex, reconcileSkillIndex, buildRegistry, buildCategories,
   applyRegistry, applyCategories, verifyRegistry, verifyCategories,
 };

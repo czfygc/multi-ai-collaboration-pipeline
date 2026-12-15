@@ -6,7 +6,7 @@ metadata:
   version: "2.6"
 version: 1.1.0
 requires: node, python
-tests: python .agents/skills/diagram-design/scripts/self_check.py --offline design-specs/diagrams/v2-architecture.html
+tests: python .agents/skills/diagram-design/scripts/self_check.py --offline diagram.html
 provenance: vendored:cathrynlavery/diagram-design#f2f4d49
 ---
 

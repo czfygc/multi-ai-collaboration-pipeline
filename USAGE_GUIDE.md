@@ -49,16 +49,16 @@ npm install
 
 Wait until it finishes (you'll see `added ... packages`).
 
-### Step 4: Start the "browser driver"
+### Step 4: Set up the web-seat channel
 
-The pipeline drives a browser to talk to the web AIs, so it needs a Chrome with remote debugging enabled:
+The old CDP 9222 browser driver is **retired** (T-593/T-594). Web AIs are now reached through the `huashu-chrome` MCP extension in your own Chrome:
 
-1. Double-click `orchestrator\启动 CDP 浏览器.bat`
-2. A Chrome window opens (keep it open — don't close it)
+1. Install/enable the `huashu-chrome` extension in your Chrome and keep Chrome open (tabs are opened in the background).
+2. No remote-debugging port is needed — do **not** launch a browser with `--remote-debugging-port=9222`.
 
 ### Step 5: Log in to the web AIs
 
-In that Chrome window, open and log in to each (register free accounts if you don't have them):
+In your Chrome, open and log in to each (register free accounts if you don't have them):
 
 | Site | Role |
 |---|---|
@@ -93,7 +93,7 @@ Example: "I want a pet adoption mini-app."
 | Symptom | Cause | Fix |
 |---|---|---|
 | A web AI never replies | It dropped offline or hit a CAPTCHA | Refresh the browser and log in again |
-| Error: can't reach `127.0.0.1:9222` | The CDP browser was closed | Double-click `启动 CDP 浏览器.bat` again |
+| A web seat shows as offline | The `huashu-chrome` extension is off or the tab is not logged in | Enable the extension, open the site in Chrome and log in again; the old CDP 9222 launcher is retired |
 | "Quota exhausted / limit reached" | Free AIs have daily limits | Try again tomorrow, or switch to another AI |
 | `node is not recognized as an internal or external command` | Node.js not installed correctly | Reinstall Node.js, then **reopen the terminal** |
 | Want to give the author feedback | — | Open an **Issue** on this repository (the author can see it) |

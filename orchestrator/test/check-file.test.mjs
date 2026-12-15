@@ -7,13 +7,13 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
+import { join, dirname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const CHECK = join(dirname(fileURLToPath(import.meta.url)), '..', 'lib', 'check-file.mjs');
 let dir;
-before(() => { dir = mkdtempSync(join(tmpdir(), 'check-file-')) + '\\'; });
+before(() => { dir = mkdtempSync(join(tmpdir(), 'check-file-')) + sep; });
 after(() => { try { rmSync(join(dir), { recursive: true, force: true }); } catch {} });
 
 function run(path) {

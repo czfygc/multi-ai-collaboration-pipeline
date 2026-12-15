@@ -15,7 +15,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DEFAULT_JOBS_PATH, DEFAULT_STATE_PATH, DEFAULT_ALERTS_PATH, DEFAULT_TASK_NAME, upsertJob, removeJob, readJobs, readState,
+  DEFAULT_JOBS_PATH, DEFAULT_STATE_PATH, DEFAULT_ALERTS_PATH, DEFAULT_APPROVALS_PATH, DEFAULT_TASK_NAME, upsertJob, removeJob, readJobs, readState,
   runDaemon, taskExists, installScheduledTask, uninstallScheduledTask, summarizeState, writeJobs,
   acquireDaemonLock, releaseDaemonLock, heartbeatDaemonLock,
 } from './lib/supervisor.mjs';
@@ -103,6 +103,7 @@ if (cmd === 'daemon') {
     jobsPath, statePath,
     tickMs,
     alertsPath: DEFAULT_ALERTS_PATH,
+    approvalsPath: DEFAULT_APPROVALS_PATH,
     onHeartbeat: heartbeat,
     ledger,
   });

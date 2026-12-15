@@ -15,6 +15,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
+import { resolvePython } from './py-test-gate.mjs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -91,6 +92,18 @@ export function runCapability({
     };
   }
   const cmd = cap.command.map((part) => String(part).replace('{file}', file));
+  // python 档命令名跨平台解析：配置写 'python'（Windows 口径），Linux 多只有 python3。
+  // 复用 py-test-gate 的 resolvePython 按序探活（只认 python 3）；探不到则保持原名，
+  // 由下方 spawn 失败走既有 UNKNOWN 路径，不改语义。
+  if (cmd[0] === 'python' || cmd[0] === 'python3') {
+    // T-595 分诊：本机 python 只存在于仓内 .venv（不在 PATH 时旧逻辑探不到 → 环境红）。
+    // 追加仓内 venv 作最后候选；resolvePython 按序探活，不存在就跳过，不改语义。
+    const venvPy = process.platform === 'win32'
+      ? join(REPO_ROOT, '.venv', 'Scripts', 'python.exe')
+      : join(REPO_ROOT, '.venv', 'bin', 'python');
+    const { python } = resolvePython({ candidates: [env.TITAN_PYTHON, 'python', 'python3', 'py', venvPy] });
+    if (python) cmd[0] = python;
+  }
   const cfg = loadProfiles(configPath);
   const extraEnv = (cfg.env && cfg.env[profileKey]) || {};
   const startedAt = Date.now();

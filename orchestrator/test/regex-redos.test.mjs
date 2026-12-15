@@ -76,8 +76,10 @@ test('factPropKey: verdict 表行取第一个 | 之前为键依据', () => {
   assert.ok(k.includes('坐标检查'));
 });
 
-// ---------- ② ReDoS 护栏（阈值 500ms：线性实现毫秒级，指数回撤必远超） ----------
-const GUARD_MS = 500;
+// ---------- ② ReDoS 护栏（阈值 3000ms：线性实现毫秒级，指数回撤必远超） ----------
+// 2026-12-13 T-614：原 500ms 在全量并发跑时被负载/GC 抖动打红（单跑 3/3 绿）。
+// 真 ReDoS 在 20 万字符上是秒~分钟级以上，3000ms 仍能抓住，同时不误伤忙机。
+const GUARD_MS = 3000;
 
 test('guard: 长管道行无闭合（tbl 通道多项式回撤形态）', () => {
   const { out, ms } = timed(extractSeverityFromLine, '|' + 'a'.repeat(200000));

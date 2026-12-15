@@ -3,6 +3,10 @@
 // 用法:
 //   node orchestrator/run-gate.mjs propose --target <path> [--target <path2>] [--content-file <file>] [--kind write|commit]
 //                                              [--by <who>] [--reason <text>] [--note <text>] [--message <commit-msg>]
+//                                              [--problem-group <g>] [--predicted <text>] [--observed <text>]
+//                                              [--eval-context <json>] [--eval-context-file <file>]
+//                                              [--declared-tier mandatory|exempt|middle] [--acceptance <text>]
+//   node orchestrator/run-gate.mjs observe --proposal <id> --observed <text> [--by <who>] [--eval-context <json>]
 //   node orchestrator/run-gate.mjs diff    --proposal <id>
 //   node orchestrator/run-gate.mjs confirm --proposal <id> --by <who> [--reason <text>]
 //   node orchestrator/run-gate.mjs reject  --proposal <id> --by <who> [--reason <text>]
@@ -38,7 +42,7 @@ function flagAll(name) {
   return out;
 }
 function usage() {
-  console.error('用法: node orchestrator/run-gate.mjs <propose|diff|confirm|apply|list|runs|run> [options]');
+  console.error('用法: node orchestrator/run-gate.mjs <propose|diff|confirm|observe|apply|list|runs|run> [options]');
   process.exit(2);
 }
 
@@ -57,6 +61,14 @@ try {
     if (kind === 'write' && !contentFile) { console.error('[GATE] write 模式必须给 --content-file'); process.exit(2); }
     if (contentFile && !existsSync(contentFile)) { console.error('[GATE] 内容文件不存在: ' + contentFile); process.exit(2); }
     const content = contentFile ? readFileSync(contentFile) : null;
+    const evalFile = flagValue('--eval-context-file');
+    const evalRaw = flagValue('--eval-context');
+    if (evalFile && !existsSync(evalFile)) { console.error('[GATE] eval-context 文件不存在: ' + evalFile); process.exit(2); }
+    let evalContext = null;
+    if (evalFile) evalContext = JSON.parse(readFileSync(evalFile, 'utf8'));
+    else if (evalRaw) {
+      try { evalContext = JSON.parse(evalRaw); } catch { evalContext = evalRaw; }
+    }
     const p = gate.createProposal({
       kind,
       actor: by,
@@ -64,12 +76,20 @@ try {
       note,
       message,
       targets: targets.map(t => ({ path: t, content, message })),
+      problem_group: flagValue('--problem-group'),
+      predicted: flagValue('--predicted'),
+      observed: flagValue('--observed'),
+      eval_context: evalContext,
+      declared_tier: flagValue('--declared-tier'),
+      acceptance: flagValue('--acceptance'),
     });
     const s = gate.summarize(p);
     console.log('[GATE] PROPOSAL_ID: ' + p.id);
     console.log('[GATE] kind=' + p.kind + ' status=' + p.status + ' files=' + s.files.length + ' +' + s.added + ' -' + s.removed);
     for (const f of s.files) console.log('[GATE]   ' + f.rel + ' [' + f.category + '] +' + f.added + ' -' + f.removed);
     if (s.highRisk.length) console.log('[GATE] 高风险目标需确认: ' + s.highRisk.join(', '));
+    if (p.sim) console.log('[GATE] SIM tier=' + p.sim.classified_tier + ' declared=' + (p.sim.declared_tier || 'none') +
+      ' predicted=' + (p.sim.predicted_source || 'none') + ' state=' + (p.sim.state || 'pending'));
     console.log('--- diff ---');
     console.log(gate.renderDiff(p));
     process.exit(0);
@@ -98,6 +118,19 @@ try {
     if (!id) { console.error('[GATE] 缺少 --proposal'); process.exit(2); }
     const p = gate.rejectProposal(id, { by: flagValue('--by') || 'unknown', reason: flagValue('--reason') || '' });
     console.log('[GATE] 已拒绝提案 ' + p.id + ' by=' + p.confirmed_by);
+    process.exit(0);
+  }
+
+  if (cmd === 'observe') {
+    const id = flagValue('--proposal');
+    const observed = flagValue('--observed');
+    if (!id || !observed) { console.error('[GATE] observe 需要 --proposal 与 --observed'); process.exit(2); }
+    const p = gate.recordObservation(id, {
+      observed,
+      eval_context: flagValue('--eval-context'),
+      by: flagValue('--by') || undefined,
+    });
+    console.log('[GATE] 观测已回填 ' + p.id + ' state=' + p.sim.state + ' by=' + (p.sim.observed_by || 'unknown'));
     process.exit(0);
   }
 

@@ -1,8 +1,8 @@
 {
   "schemaVersion": "v1",
-  "generatedAt": "2026-11-19T19:57:29.801Z",
+  "generatedAt": "2026-12-15T07:17:21.310Z",
   "generator": "orchestrator/skill-manifest.mjs",
-  "baseRevision": "aab4e90a22d198f7bfb68e1e444df58a2e473d6a89dc262b01000b4a4476d2fa",
+  "baseRevision": "182d1ea6da169052c9bbc6ce32dffd2a6e9eade29dafcff4943811092cb1707b",
   "skills": [
     {
       "name": "cue-omni-reader",
@@ -53,8 +53,8 @@
         "origin": "cathrynlavery/diagram-design",
         "ref": "f2f4d49"
       },
-      "sha256": "a31ae509a35c551f6c2dc55926bd29ba706d8789363c68bd87fb548767aaeacc",
-      "treeSha256": "172926264e7bd9564d59fc9b68b242c148bc4890409e8d746a4059a13327f81d",
+      "sha256": "4c9fe5eb99c9178ebc69a08f45b76bf296a06a0e0e1c69f7020f58c5eba604ab",
+      "treeSha256": "f325bb5ab59af6ca0236d88647fe76cac48caca6baca93eb79bb7f09ab1a0d9e",
       "entrypoints": [
         "LICENSE",
         "SKILL.md",
@@ -129,7 +129,7 @@
       ],
       "readOnly": true,
       "requires": "node, python",
-      "tests": "python .agents/skills/diagram-design/scripts/self_check.py --offline design-specs/diagrams/v2-architecture.html",
+      "tests": "python .agents/skills/diagram-design/scripts/self_check.py --offline diagram.html",
       "provenance": "vendored:cathrynlavery/diagram-design#f2f4d49",
       "description": "【图表】画架构图/流程图/时序图/状态机/ER/泳道/看板（HTML/SVG/PNG）。触发词：画图 / 架构图 / 流程图 / 时序图 / 泳道图"
     },
@@ -154,6 +154,68 @@
       "description": "Create or revise software documentation using the Diátaxis distinction between tutorials, how-to guides, reference, and explanation. Use for README sections, product and API documentation, operational guides, onboarding material, or restructuring an existing documentation set."
     },
     {
+      "name": "find-a-way",
+      "slug": "find-a-way",
+      "version": "1.0.0",
+      "source": {
+        "kind": "adapted",
+        "origin": "sanshao85/muse-find-a-way",
+        "ref": "e419580"
+      },
+      "sha256": "8aee2829386b6da89d071bd3c9ebdb1b26d27988106be574fe24bba160ab48df",
+      "treeSha256": "7eed28afc0cec8d65a9f86ff6773d44db38b202aef393ae841a3ccf438607d5b",
+      "entrypoints": [
+        "SKILL.md",
+        "references/routes.md",
+        "references/vetting.md"
+      ],
+      "readOnly": true,
+      "requires": "huashu-chrome-mcp, websearch, webfetch",
+      "tests": "manual: 取一个 403 链接，按换路表试 3 条路并做交付对账",
+      "provenance": "adapted:sanshao85/muse-find-a-way#e419580",
+      "description": "【流程】想办法：任务被挡住时先换路再交回（403/登录墙/限流/超时/空结果/工具报错），用户拒绝一个批准请求后继续任务，交付前逐样对账。触发词：被挡住 / 打不开 / 403 / 要登录 / 限流 / 做不到 / 换路 / find-a-way"
+    },
+    {
+      "name": "local-seat-delivery",
+      "slug": "local-seat-delivery",
+      "version": "2.0.0",
+      "source": {
+        "kind": "original",
+        "origin": "",
+        "ref": ""
+      },
+      "sha256": "49210ce15270ef2f0b676e309131bd9739cecc7af2a852bb13c5f56341db7580",
+      "treeSha256": "b80fb9d475f709df7bbcc554f4888e411fb6f45815693dd121a10d18ca971e46",
+      "entrypoints": [
+        "SKILL.md"
+      ],
+      "readOnly": true,
+      "requires": "unified-console-3080",
+      "tests": "manual: 向另一个本地席位投递一条消息并收到 ok 回执",
+      "provenance": "original",
+      "description": "【协作流程】本地席位互通：经 3080 统一入口或 dsh 3081 桥给本地席位投递消息并核对回执（oc-1/oc-2/Cline/Harness 实投；Kilo 走任务派发）。触发词：投递消息 / 席位互通 / deliver / 给另一个席位发消息"
+    },
+    {
+      "name": "msix-binary-patch",
+      "slug": "msix-binary-patch",
+      "version": "1.0.0",
+      "source": {
+        "kind": "original",
+        "origin": "",
+        "ref": ""
+      },
+      "sha256": "1b1bb1e3e6e72d1831f63ec58641022973b0b1f81979f75d291bc3179ce4c275",
+      "treeSha256": "ebcda82e4804e19e687e19eae17799066b98b67915b7d06a75d431ecb9e67a6f",
+      "entrypoints": [
+        "SKILL.md"
+      ],
+      "readOnly": true,
+      "requires": "node, powershell",
+      "tests": "node --test orchestrator/test/skill-wiring.test.mjs",
+      "provenance": "original",
+      "description": "【运维】MSIX/UWP 包内文件与二进制等长字节补丁：WindowsApps 写权限、文件被占用、补丁后必须重注册重启、大二进制不碰 Ghidra。触发词：改 WindowsApps / MSIX 改文件 / 二进制打补丁 / 等长替换 / Access denied / 文件被占用 / Dia 打补丁 / Ghidra 超时 / 压缩 JS grep 刷屏"
+    },
+    {
       "name": "nodekit-staleness-checklist",
       "slug": "nodekit-staleness-checklist",
       "version": "1.0.0",
@@ -162,8 +224,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "088dc49406992b299aa99158681da052684dda7258026432601dbaee6d623f12",
-      "treeSha256": "20ba06c52c748d0c0c7048a97840ec9c39a43465eda4b236d367838360837333",
+      "sha256": "6443ab7e61ceff41d221ef31d1fdd82e8ccd9bb2621561e41ce81e9aad9b68de",
+      "treeSha256": "bdb8945e11c896e9861044673caa357704406c3ceaea94296c552c0de6e4b0fc",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -182,8 +244,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "17f3052e0b2f80a4543018d0cc7da0fe3a8e4dec06c1589efd8726058b2c9e39",
-      "treeSha256": "8be79dd4db035e4602761dc259e9e2a173d784d21688fc67a761ff8741399b0b",
+      "sha256": "6c3fe8201ba543a41a0b8ca67083ac1d5c738b45d2dbc4b9833c8247714f009a",
+      "treeSha256": "e004409cff943c532f4e4909c1daf1f6352ab9214abf6c7467f6dddb8df44ad3",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -192,27 +254,6 @@
       "tests": "manual: 阅读验证逻辑自洽",
       "provenance": "original",
       "description": "【工具链】按需加载模式与技能触发词瘦身、skill-router 避坑。触发词：最佳实践 / 避坑指南 / 按需加载 / 技能路由"
-    },
-    {
-      "name": "titan-cdp-browser-ops",
-      "slug": "titan-cdp-browser-ops",
-      "version": "1.2.0",
-      "source": {
-        "kind": "original",
-        "origin": "",
-        "ref": ""
-      },
-      "sha256": "ddb9014769b819580dc602a759636b3a76c5c82db5921a89ac2edc85e6b4d963",
-      "treeSha256": "112513703d04ddc4cd8bb5469e705198e33269531e8dff3d493ec7a197ede36d",
-      "entrypoints": [
-        "SKILL.md",
-        "浏览器操作实例-20261011-Cline.md"
-      ],
-      "readOnly": true,
-      "requires": "node, cdp-browser-9222, playwright-core",
-      "tests": "manual: 用 cdp-drv.mjs 开一个标签页并回读标题",
-      "provenance": "original",
-      "description": "【浏览器】用 CDP（127.0.0.1:9222）驱动网页：多步向导、填表、截图取证、安全红线。触发词：浏览器操作 / CDP / 注册账号 / 填表"
     },
     {
       "name": "titan-cleanup",
@@ -243,8 +284,8 @@
         "origin": "mattpocock/skills",
         "ref": "unversioned-MIT"
       },
-      "sha256": "470cb82f72e5aed50c910736d02f367972ca871ab13afc4f35b9fe5cd3b37ef8",
-      "treeSha256": "01175e02836766f77c4fcb7ffa22f4142f5e7c7140140b9b6ce53663e06fa9a1",
+      "sha256": "8c576530a3529b334f72720cf69fa9b83e83e5ebe36c9fe2bc85ce9edca36be1",
+      "treeSha256": "5792002eca635fec1a9b5f5a052e13c1732fdc3e5f3cecbe5ee2823453fa80e0",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -263,8 +304,8 @@
         "origin": "obra/superpowers",
         "ref": "main"
       },
-      "sha256": "56e4f5a5f476d018ea351b8d31c953ac859692f239ea33d856a4ee752ef86402",
-      "treeSha256": "a7eea6cfac9df379f2023b9a6e3982ab1a21b8db29de73c583ea18257cfd86e0",
+      "sha256": "5091430a2e4861fb6909b17d184c7537d9c575ec33933a977c3a4abf8e6c81f8",
+      "treeSha256": "4e82bb7efb834673db8614ab32aaba5f8ee50ae89c9a5c6b978997ae9ac7b0c9",
       "entrypoints": [
         "IMPLEMENTATION.md",
         "SKILL.md"
@@ -296,16 +337,36 @@
       "description": "全仓静态缺陷普查：多路只读子审计 → [F]/[A]/[B]/[X] 分级 → 作者抽验 → 寄存器 + 处置清单 → 非作者复核。触发词：缺陷普查 / defect census / 全仓体检 / 缺陷清单"
     },
     {
+      "name": "titan-delivery-discipline",
+      "slug": "titan-delivery-discipline",
+      "version": "1.1.0",
+      "source": {
+        "kind": "original",
+        "origin": "",
+        "ref": ""
+      },
+      "sha256": "fb45a8b51eafdf7c160ae1ae978ddd6df1abc76b72a51c8f4311e1b9e5740877",
+      "treeSha256": "089ae64f7ed8075e0461c37dcfaa5c698f2bcb075d8fe4bb7cdf75eab89330c1",
+      "entrypoints": [
+        "SKILL.md"
+      ],
+      "readOnly": true,
+      "requires": "node",
+      "tests": "orchestrator/test/skill-wiring.test.mjs, orchestrator/test/v8-delivery-effect.test.mjs",
+      "provenance": "original",
+      "description": "【协作流程】交付物传递：路径与命名严格按任务原文执行，有疑问先问用户；附 manifest 与变更说明，交付前回读原文逐项核对。触发词：交付 / 回传 / 传文件 / 交给muse / zip / 压缩包。"
+    },
+    {
       "name": "titan-diagnosing-bugs",
       "slug": "titan-diagnosing-bugs",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "source": {
         "kind": "adapted",
         "origin": "mattpocock/skills",
         "ref": "unversioned-MIT"
       },
-      "sha256": "551cab38d5e96736a390e2b80e536355d69fb8a22ed36823e0faf71f6713f14b",
-      "treeSha256": "9a19c21d0b102bea2bf9080e96866fb9f9c221e4581ea83b373de305c4cbf420",
+      "sha256": "30488c2f19898adaaae488cba3cc294462f8aae8bd80a2b2b7de246687bcfcf7",
+      "treeSha256": "2c7b7e6377a51a9b0a68aa12a7f2bc6a64dbbea159b0b07a55ed5dc51f5dd557",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -318,14 +379,14 @@
     {
       "name": "titan-evidence-before-claims",
       "slug": "titan-evidence-before-claims",
-      "version": "1.2.0",
+      "version": "1.3.0",
       "source": {
         "kind": "adapted",
         "origin": "obra/superpowers",
         "ref": "8ca22dba9a94f28898bbce59f2537ff4d87c747d"
       },
-      "sha256": "59146d2e0f19f7625b811b37c75bdba36707804853f9a6ec369541a77bd520a1",
-      "treeSha256": "be0a37547e794cdf7400d00915a565f14aa55148227f373048cb6606d18aaa0f",
+      "sha256": "71a820dc9c420ccfd527d30102bd08615731c07ccd7be3256e89a35574a8c4c6",
+      "treeSha256": "9be1151d0733d3218e0e33bccfb84e0b549469894df584512354d4135ff3c8b8",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -338,23 +399,20 @@
     {
       "name": "titan-four-party-consult",
       "slug": "titan-four-party-consult",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "source": {
         "kind": "original",
         "origin": "",
         "ref": ""
       },
-      "sha256": "8bcd4e400f4e6e9033d8dc7d6feda7552b44dc91ec2f9e24e3365622cf841d1b",
-      "treeSha256": "e310e67f0a45205c42b67fab76a23817953165526ca9c6ef788b24871b28d051",
+      "sha256": "b2dff58665ef622b8dc651b7ade5c03e2f29606e9fae4e1c69d41f8bb46fd3c5",
+      "treeSha256": "c48f64cd38c9513e4fa77bace2aaa86ccb64725733148f33e7a4febdd900ecb5",
       "entrypoints": [
         "SKILL.md",
-        "tools/_probe_chatgpt.mjs",
-        "tools/_reload_chatgpt.mjs",
-        "tools/_try_turnstile.mjs",
         "四方会诊_SOP.md"
       ],
       "readOnly": true,
-      "requires": "cdp-browser-9222, reviewers.yaml",
+      "requires": "reviewers.yaml, huashu-chrome-mcp",
       "tests": "manual: 对一份 fixture 报告跑四席会诊并检查 delta.md",
       "provenance": "original",
       "description": "【评审复核】4 会诊/多方独立复核：管道模式或 4 席同题交叉审问，产出决策输入。触发词：4 会诊 / 交叉审问 / multi-review / 复杂问题问四家"
@@ -368,8 +426,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "6152e0b131f3c05c788c2302f8a44ab00a51eaef36344f3e717ccea7286691d0",
-      "treeSha256": "d451fe475a24a231d97804ee3a39187a379778c9ba00c07db8dad308387d3dc1",
+      "sha256": "5ec6534d27c37c6618b6348824cc5c544ca674b9862d1aa80fba980fb5bf2cca",
+      "treeSha256": "8f98a9ffdb618ef3a47de8c69d669fec88a97e8561a842d8a7d75f26810076a9",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -402,14 +460,14 @@
     {
       "name": "titan-handoff",
       "slug": "titan-handoff",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "source": {
         "kind": "adapted",
         "origin": "mattpocock/skills",
         "ref": "unversioned-MIT"
       },
-      "sha256": "1cc71d9957b04bd3ac1260768aec876c39d75c6444122f98853c974234df6708",
-      "treeSha256": "25a202caadf28ac8ef5c2b027f8519cd549f8215e3e43e8de7bf56223dfff797",
+      "sha256": "5d20d416636fbbf09e932e3c8fa4fa26ea52fda1d376a7bceb2a3cc42e5d0432",
+      "treeSha256": "689c544ada027f6e8521e5d6bc80f9231ee3a93a751cefc00d1ca4f41b74c813",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -422,14 +480,14 @@
     {
       "name": "titan-headless-clients",
       "slug": "titan-headless-clients",
-      "version": "1.2.0",
+      "version": "1.2.1",
       "source": {
         "kind": "original",
         "origin": "",
         "ref": ""
       },
-      "sha256": "9b8455d6fdd43fcd4d626f5cc755bbaa81c9aa516d3d75b390cde8f9208a6d42",
-      "treeSha256": "c3f3b8069487ccee64ee4a8080b78b1b86e4cefd0a7c225aa6a87653bdb85ded",
+      "sha256": "581a1fbb8480ddd465bf7bc9057d375123d7b25a1471bdf65474e23065262c4d",
+      "treeSha256": "4b1f14a7255dcc703b5c48946a650e9e2e331e9222e8ec3a798702c3eb2b7d3e",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -448,8 +506,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "b587a2ca385691368698c93e95ed6af8c747c3db30c32a98c046bf52f85f3960",
-      "treeSha256": "15ddffa5ceebaa44048737fed66e25bddd72e99f45726d5c2466366c4d488024",
+      "sha256": "0321c3267aaf4262b5f12c5981c9cc578d6797a1472a01385b81760d128a2a62",
+      "treeSha256": "a12d0c2fdbbe603fd8408d217079188612c26f8dc0c5a67a1c2c2c9156e9156e",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -457,7 +515,7 @@
       "requires": "node, git",
       "tests": "manual: 跑一次并行分单（两单路径不重叠）并按协议收割归口",
       "provenance": "original",
-      "description": "【协作流程】大任务切给 4 客户端并行：按文件所有权分区，派单前先探活模型。触发词：并行 / 委派 / 分给别的客户端 / 派活 / 协作"
+      "description": "【协作流程】大任务切给 4 客户端并行：按文件所有权分区，派单前先探活模型。触发词：并行 / 委派 / 分给别的客户端 / 派活 / 协作 / 给客户端发消息 / 投递消息 / 跨客户端消息"
     },
     {
       "name": "titan-plugin-mining",
@@ -468,8 +526,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "f415b891103b016521200314e476a5a6c377112a56a78789e814a3d86c7abcc3",
-      "treeSha256": "2c7e8a878ee14761a1cbc0855ce5abf4fe54cd20f74a6c2668f7f1e777ccb231",
+      "sha256": "a48034176c4c1abd429051fc7cb95211c739b924b0e3c1b1f3ea2cdeff8b66c8",
+      "treeSha256": "b9cff929846d488055b2300696c9666b64a1a5fcb4d1a85a1dfc81d20f6c7ebc",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -480,6 +538,26 @@
       "description": "【工具链】只挖插件与技能：梳理结构与许可映射，不 vendor 第三方原文。触发词：挖插件 / 挖技能 / plugin mining"
     },
     {
+      "name": "titan-positive-loop",
+      "slug": "titan-positive-loop",
+      "version": "1.0.0",
+      "source": {
+        "kind": "original",
+        "origin": "",
+        "ref": ""
+      },
+      "sha256": "513ebff7513155b841c3fd2844b65a31e0352e3d6588ec6027b65c508ecf73a1",
+      "treeSha256": "a0d33ad9e5b2745b8383dd0455f01557f3b0e4d7cbf57875f0c0cedc8256ce5d",
+      "entrypoints": [
+        "SKILL.md"
+      ],
+      "readOnly": true,
+      "requires": "node",
+      "tests": "manual: 按 SKILL.md §7 走窄口径非作者 CV（Kilo/Cline），核对 VERDICT 与证据行",
+      "provenance": "original",
+      "description": "【协作流程】正向循环：技能→实战→多方会诊→落地→自查更正→窄口径复验→沉淀。触发词：正向循环 / 自查更正 / 回放口径 / 多方智慧 / 闭环复用"
+    },
+    {
       "name": "titan-publish-sync",
       "slug": "titan-publish-sync",
       "version": "1.1.0",
@@ -488,8 +566,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "476a8bdf272640335173943d6f87f8d57088e832630f8d4657fe3caddc112276",
-      "treeSha256": "c4adfe8ba0aef4074831f66bbbc69141094946aafbede377a071e2a690f14b28",
+      "sha256": "08eafae50c81a58d914494f32d32fc8526c542c0fb3a6ba12bbcfebdb8e2cde7",
+      "treeSha256": "d05f8fbef56f63e5f9046bc3c3f19bae4d52ca546c1e6e51435a2c7d56ad8867",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -528,8 +606,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "b3cbde323e101ec2792756981b63bc622e23cc18d97c7ff89fcc8378a16ac4f5",
-      "treeSha256": "5637959bb3ad5c9aee6732762e7ae900ddc9770df5d133e1efbf82fcc798dc34",
+      "sha256": "1c79ea4eb11bdbfd4f0b5001fc6e9249b0499871d1947e561ed89a9167d14b2e",
+      "treeSha256": "3d006d78471f0334aad5295f0f249e742ff026571354579dc064f2d535e2b287",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -562,14 +640,14 @@
     {
       "name": "titan-session-retro",
       "slug": "titan-session-retro",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "source": {
         "kind": "adapted",
         "origin": "obra/superpowers",
         "ref": "main"
       },
-      "sha256": "ed8d357399d0865cc51ab1b8fcb8f197900ce95d975de14406e412a39967ae92",
-      "treeSha256": "4a5ba169b2f39286ea82a07d9e7feb652c5e42a243ace1eff34dd011eac2f510",
+      "sha256": "56c8338fd462795525b4bed3bb3ede8dd7ac0c571a0ee02aaec70f4ee61a332d",
+      "treeSha256": "79304c20c33ac593d7c3dc3e34710eff60a7b32b39687d857ee730f65361d43c",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -577,7 +655,7 @@
       "requires": "node",
       "tests": "orchestrator/test/skill-wiring.test.mjs",
       "provenance": "adapted:obra/superpowers#main",
-      "description": "【协作流程】会话/踩坑收尾：结构化复盘，结论沉淀技能/测试/台账/记忆四件套。触发词：会话快结束 / 事故收尾 / 复盘收尾"
+      "description": "【协作流程】会话/踩坑收尾：结构化复盘，结论沉淀技能/测试/台账/记忆四件套；全量会话复盘与同类条目归并。触发词：会话快结束 / 事故收尾 / 复盘收尾 / 全量会话复盘 / 合并同类条目 / 会话清理"
     },
     {
       "name": "titan-skill-evolution",
@@ -608,8 +686,8 @@
         "origin": "Ebony-Vinyl/EAC-Desktop",
         "ref": "dsh-plugin-shield"
       },
-      "sha256": "338059898fa9944487b6685910b0ddef9cf9d3886c39f31998a93dd4b7489a69",
-      "treeSha256": "8bd9921025adfd5cec59abc1c104e15daba502c76d37e1a1e47bbd248bb97cc5",
+      "sha256": "7dc5d1e1c4a76d95ec4eb6388b8f5d9f920fdb83c4c577b379a1818bb971b35b",
+      "treeSha256": "a4917cb8d1911254bf421e8f1aeb70dfcaa0d4277998c1a6b5556f08d823eada",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -628,8 +706,8 @@
         "origin": "mattpocock/skills",
         "ref": "unversioned-MIT"
       },
-      "sha256": "7e6a9c3f6281f20937104efd926e08ec5007a8257a63ed1a7dbb0249ed0c3c11",
-      "treeSha256": "d837d380f55f63a10d167250579d96c0edf07ca8d462ed43d4afd93b37ccb5e4",
+      "sha256": "99ce674b673749b71ca37e412af3676eb9dec526342215ab9d3f9ab32602f3b7",
+      "treeSha256": "e651e8b97808239155c832a42a1960f9429b4c716165379ee0c96e26dd2078d6",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -638,6 +716,102 @@
       "tests": "manual: 走一次红绿重构并确认测试已进 SUITES.md",
       "provenance": "adapted:mattpocock/skills#unversioned-MIT",
       "description": "【开发测试】TDD 红绿重构：一条竖切片、测试落 orchestrator/test/、修复提交带回归测试。触发词：TDD / 红绿重构 / 先写测试 / 加回归测试 / 跑测试"
+    },
+    {
+      "name": "ui-ux-pro-max",
+      "slug": "ui-ux-pro-max",
+      "version": "1.0.0",
+      "source": {
+        "kind": "adapted",
+        "origin": "nextlevelbuilder/ui-ux-pro-max-skill",
+        "ref": "d638695"
+      },
+      "sha256": "e2100f6f9c4a06c97b7501e9eb97271c328b8678bfbe0d0f9b39b6ec9ea83c05",
+      "treeSha256": "2c9b15bb8df893bd9898392719f209bbd30eefb3d5afe7602d998efd281db0b3",
+      "entrypoints": [
+        "LICENSE-UI-STYLING.txt",
+        "LICENSE-UIUXPROMAX.txt",
+        "SKILL.md",
+        "data/app-interface.csv",
+        "data/catalog-summary.json",
+        "data/charts.csv",
+        "data/colors.csv",
+        "data/data-provenance.json",
+        "data/google-font-licenses.json",
+        "data/google-fonts.csv",
+        "data/icons.csv",
+        "data/landing.csv",
+        "data/motion.csv",
+        "data/phosphor-icons-upstream.json",
+        "data/products.csv",
+        "data/react-performance.csv",
+        "data/stacks/angular.csv",
+        "data/stacks/astro.csv",
+        "data/stacks/avalonia.csv",
+        "data/stacks/flutter.csv",
+        "data/stacks/html-tailwind.csv",
+        "data/stacks/javafx.csv",
+        "data/stacks/jetpack-compose.csv",
+        "data/stacks/laravel.csv",
+        "data/stacks/nextjs.csv",
+        "data/stacks/nuxt-ui.csv",
+        "data/stacks/nuxtjs.csv",
+        "data/stacks/pyside6-qss.csv",
+        "data/stacks/react-native.csv",
+        "data/stacks/react.csv",
+        "data/stacks/shadcn.csv",
+        "data/stacks/svelte.csv",
+        "data/stacks/swiftui.csv",
+        "data/stacks/threejs.csv",
+        "data/stacks/uno.csv",
+        "data/stacks/uwp.csv",
+        "data/stacks/vue.csv",
+        "data/stacks/winui.csv",
+        "data/stacks/wpf.csv",
+        "data/styles.csv",
+        "data/typography.csv",
+        "data/ui-reasoning.csv",
+        "data/ux-guidelines.csv",
+        "references/pro-rules.md",
+        "references/quick-reference.md",
+        "references/shadcn/canvas-design-system.md",
+        "references/shadcn/shadcn-accessibility.md",
+        "references/shadcn/shadcn-components.md",
+        "references/shadcn/shadcn-theming.md",
+        "references/shadcn/tailwind-customization.md",
+        "references/shadcn/tailwind-responsive.md",
+        "references/shadcn/tailwind-utilities.md",
+        "scripts/core.py",
+        "scripts/design_system.py",
+        "scripts/preview.py",
+        "scripts/reasoning_contract.py",
+        "scripts/search.py"
+      ],
+      "readOnly": true,
+      "requires": "python",
+      "tests": "manual: 在技能目录跑 python scripts/search.py，查询 dashboard analytics 加 --domain style，应返回风格建议",
+      "provenance": "adapted:nextlevelbuilder/ui-ux-pro-max-skill#d638695",
+      "description": "【开发测试】UI/UX 设计智能：风格/配色/字体/图标/图表/组件与可访问性，本地可查不联网。触发词：UI设计 / UI/UX / 配色 / 排版 / 组件 / 可访问性 / shadcn / 面板土味"
+    },
+    {
+      "name": "web-seat-huashu",
+      "slug": "web-seat-huashu",
+      "version": "1.0.0",
+      "source": {
+        "kind": "original",
+        "origin": "",
+        "ref": ""
+      },
+      "sha256": "3c6f2cf5e4f08e408faf5eb932ddd993cfac84d0d7b8c42aa966f2237e1d8ab6",
+      "treeSha256": "7cda93d32b80478419df02324c6595ddc122534fc70068f7b0200c4ec52323a0",
+      "entrypoints": [
+        "SKILL.md"
+      ],
+      "readOnly": true,
+      "requires": "huashu-chrome-mcp",
+      "tests": "manual: 对已登录的网页 AI 执行一次只读问答并用 read_text 读回",
+      "provenance": "original",
+      "description": "【浏览器】huashu-chrome MCP 网页席标准流程：先 learnings 再 tabs/snapshot/read_text，act 批量发问，原文无损落盘，多席隔离与红线。触发词：网页席 / huashu / 问网页 AI / 多席问答 / 网页写入"
     },
     {
       "name": "zero-slop",

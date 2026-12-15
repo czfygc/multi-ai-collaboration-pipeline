@@ -10,5 +10,16 @@
 // 缺失/空/零启用 FATAL exit(1) 语义与原实现一致（"缺失即退出"未放宽）。
 // 契约注记：loadReviewersYaml 转口后为 lib 版契约（返回完整 doc、缺失/解析失败返回 {}，
 // 不再返回 reviewers_role 数组、不再 process.exit）——零调用方，无行为风险。
+//
+// V2 闸门升级方案 §8 item 1（Director 已拍板）：第 3 闸拆分为两段独立结论，避免“对错与质量混在一起”。
+//   3a 规格符合：交叉复核一遍过，判定“改的是否对、是否按规格改”；
+//   3b 代码质量：独立再走一遍，判定“代码本身是否干净、可维护、是否引入新技术债”。
+// 两段各自出结论，互不掩盖；任一段 FAIL 即整轮审查不通过。本模块只承担契约定义与导出，
+// 具体两段结论的打印与汇总由 orchestrate.mjs 审查阶段按本常量段产出。
+export const REVIEW_STAGE_3A = '3a-规格符合';
+export const REVIEW_STAGE_3B = '3b-代码质量';
+export function reviewStage3Label(stage) {
+  return stage === '3a' ? REVIEW_STAGE_3A : stage === '3b' ? REVIEW_STAGE_3B : String(stage);
+}
 export { loadReviewersYaml, loadEnabledReviewers } from './lib/reviewers.mjs';
 export { parseArchitectYaml } from './lib/architect.mjs';

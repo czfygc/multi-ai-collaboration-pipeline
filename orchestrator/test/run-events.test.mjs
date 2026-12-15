@@ -131,3 +131,46 @@ test('read：坏行不炸整条链（标记为 ledger.corrupt）', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('T-526 pruneStaging：只回收 applied/rejected 暂存，保留 proposed/confirmed 与审计 JSON', () => {
+  const root = tmpRoot();
+  try {
+    const l = createLedger({ root });
+    l.ensure();
+    const mk = (id, status) => {
+      mkdirSync(join(l.stagingDir, id), { recursive: true });
+      writeFileSync(join(l.stagingDir, id, '0.bin'), 'x', 'utf8');
+      writeFileSync(join(l.proposalsDir, id + '.json'), JSON.stringify({ id, status }), 'utf8');
+    };
+    mk('prop-done-a', 'applied');
+    mk('prop-done-r', 'rejected');
+    mk('prop-open-p', 'proposed');
+    mk('prop-open-c', 'confirmed');
+    const dropped = l.pruneStaging();
+    assert.deepEqual(dropped.sort(), ['prop-done-a', 'prop-done-r']);
+    assert.equal(existsSync(join(l.stagingDir, 'prop-done-a')), false);
+    assert.equal(existsSync(join(l.stagingDir, 'prop-done-r')), false);
+    assert.equal(existsSync(join(l.stagingDir, 'prop-open-p')), true);
+    assert.equal(existsSync(join(l.stagingDir, 'prop-open-c')), true);
+    assert.equal(existsSync(join(l.proposalsDir, 'prop-done-a.json')), true, '审计记录不得删');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('T-526 prune：兜底回收已完结暂存，返回值仍兼容（只含 run dropped）', () => {
+  const root = tmpRoot();
+  try {
+    const l = createLedger({ root, keepRuns: 2 });
+    for (const id of ['r1', 'r2', 'r3']) l.append(id, 'run.start', {});
+    mkdirSync(join(l.stagingDir, 'prop-old'), { recursive: true });
+    writeFileSync(join(l.stagingDir, 'prop-old', '0.bin'), 'x', 'utf8');
+    writeFileSync(join(l.proposalsDir, 'prop-old.json'), JSON.stringify({ id: 'prop-old', status: 'applied' }), 'utf8');
+    const dropped = l.prune();
+    assert.equal(dropped.length, 1, 'prune 返回值须保持只含 run id');
+    assert.ok(['r1', 'r2', 'r3'].includes(dropped[0]), 'dropped 应为三个 run 之一: ' + dropped[0]);
+    assert.equal(existsSync(join(l.stagingDir, 'prop-old')), false, 'prune 须兜底清理 staging');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

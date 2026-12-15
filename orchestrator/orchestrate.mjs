@@ -2,19 +2,13 @@
 // orchestrator/orchestrate.mjs（仓内路径由 __dirname 推导）
 // TITAN Multi-Review Dispatch — Orchestrator (STEP A + B + upload)
 //
-// 接口：
-//   node orchestrate.mjs --ensure-tabs                              仅检测环境
-//   node orchestrate.mjs --probe                                    探测 enabled reviewer tab
-//   node orchestrate.mjs --screenshot                               enabled reviewer tab 截图
-//   node orchestrate.mjs --run "prompt"                             单 prompt 分发（inline）
-//   node orchestrate.mjs --run-file <path>                          长 prompt 从文件读（inline）
-//   node orchestrate.mjs --review <artifact-path>                   分发 + Layer A 落盘
-//     [--round <N>] [--parent <dispatchId>] [--trigger <string>] [--force]
-//     [--upload]    走文件上传通道（适用于代码/大文件），prompt 只写短指令
-//   node orchestrate.mjs --analyze <dispatchId>                     STEP B：八桶分类写 layer-b
-//   node orchestrate.mjs --architect <dispatchId>                  注入 delta.md 到 ChatGPT，写 architect-decision.md
-//   node orchestrate.mjs --architect-local <dispatchId>            本地测试: 不依赖 CDP，直接从 delta.md 生成占位裁决
-//   node orchestrate.mjs --decision-api [--decision-port <N>]       P0: 无状态 MCP 裁决面（仅 submit_verdict 写工具）
+// 接口（T-623 阶段 1：CDP/1888 入口已退役，统一 [RETIRED] + exit 2）：
+//   [RETIRED] --ensure-tabs / --probe / --screenshot / --run / --run-file / --review / --architect
+//   node orchestrate.mjs --analyze <dispatchId>                     STEP B：八桶分类写 layer-b（保留）
+//   node orchestrate.mjs --architect-local <dispatchId>            本地裁决：不依赖 CDP，直接从 delta.md 生成占位裁决（保留）
+//   node orchestrate.mjs --self-check                              自检：不依赖 CDP（保留）
+//   node orchestrate.mjs --decision-api [--decision-port <N>]       P0: 无状态 MCP 裁决面（仅 submit_verdict 写工具，保留）
+// 网页席通道现走 huashu-chrome MCP 逐席问答，不得复活 9222/1888。
 //   node orchestrate.mjs --design|--plan|--implement|--deliver|--pipeline   预留模式（R1，P9 注册）：未实现，打印提示退出 0
 //
 // --decision-api（T-07 P0，记忆【4方会诊续2】）：
@@ -253,6 +247,15 @@ const chainAnalyze = args.includes('--analyze');
 const chainArchitect = args.includes('--architect');
 const chainArchitectLocal = args.includes('--architect-local');
 
+// T-623 阶段 1：退役入口 fail-fast。在 mode 选择与路径校验之前统一拦下，
+// 避免 --review x 先报路径错、或任何 CDP 入口再提示去启动已删的 CDP 浏览器。
+const RETIRED_ENTRY_FLAGS = ['--run', '--run-file', '--review', '--probe', '--screenshot', '--ensure-tabs', '--architect'];
+const RETIRED_ENTRY_MSG = '[RETIRED] 9222/1888 已于 2026-12-12 退役（T-593/T-594）。网页席请用 huashu-chrome 逐席问答；本地归并用 --analyze / --architect-local。';
+if (args.length > 0 && !args.includes('--help') && !args.includes('-h') && RETIRED_ENTRY_FLAGS.some(f => args.includes(f))) {
+  console.error(RETIRED_ENTRY_MSG);
+  process.exit(2);
+}
+
 if (args.length === 0 || args.includes('--help') || args.includes('-h')) {
   mode = 'help';
 } else if (args.includes('--probe')) {
@@ -358,21 +361,14 @@ if (mode === 'help') {
 console.log('TITAN Multi-Review Dispatch — Orchestrator');
   console.log('');
   console.log('用法:');
-  console.log('  node orchestrate.mjs --ensure-tabs                     仅检测环境');
-  console.log('  node orchestrate.mjs --probe                           探测 enabled reviewer tab');
-  console.log('  node orchestrate.mjs --screenshot                      enabled reviewer tab 截图');
-  console.log('  node orchestrate.mjs --run "prompt"                    单 prompt 分发');
-  console.log('  node orchestrate.mjs --run-file <path>                 长 prompt 从文件读');
-  console.log('  node orchestrate.mjs --review <artifact-path>          分发 + Layer A 落盘');
-  console.log('    [--round <N>] [--parent <dispatchId>] [--trigger  ] [--force]');
-  console.log('    [--upload]                                            走文件上传通道');
-  console.log('    [--mode role|scan]                                   模式切换：role=角色化(默认), scan=代码扫描');
+  console.log('  [RETIRED] --ensure-tabs / --probe / --screenshot / --run / --run-file / --review / --architect');
+  console.log('            统一输出 [RETIRED] 并 exit 2（9222/1888 已退役，T-593/T-594 + T-623）');
+  console.log('            网页席改走 huashu-chrome MCP 逐席问答');
   console.log('  node orchestrate.mjs --analyze <dispatchId>            STEP B：八桶分类写 layer-b');
-  console.log('  node orchestrate.mjs --architect <dispatchId>           注入 delta.md 到 ChatGPT，写 architect-decision.md');
-  console.log('  node orchestrate.mjs --architect-local <dispatchId>     本地测试：不依赖 CDP，生成占位裁决');
+  console.log('  node orchestrate.mjs --architect-local <dispatchId>     本地裁决：不依赖 CDP，生成占位裁决');
   console.log('  node orchestrate.mjs --decision-api [--decision-port N] P0：无状态 MCP 裁决面（仅 submit_verdict，监听 127.0.0.1，默认 3003）');
   console.log('  node orchestrate.mjs --design|--plan|--implement|--deliver|--pipeline  预留模式（R1，未实现：打印提示并退出 0）');
-  console.log('  node orchestrate.mjs --scan <file> [--max-issues N] [--auto-fix] [--executor <name>] [--skip-baseline]  Step 4：8 方并行扫描（本地3席+harness+网页4席CDP），delta 写 reviews/scan-<id>/layer-b，--auto-fix 接 titan-execute 执行链（T-40）');
+  console.log('  node orchestrate.mjs --scan <file> [--max-issues N] [--auto-fix] [--executor <name>] [--skip-baseline]  Step 4：并行扫描（旧网页4席CDP已随 T-593/T-594 退役，仅本地席可用），delta 写 reviews/scan-<id>/layer-b');
   console.log('');
   console.log('Reviewers (来自 reviewers.yaml enabled:true):');
   for (const r of getReviewers()) {
@@ -380,16 +376,10 @@ console.log('TITAN Multi-Review Dispatch — Orchestrator');
   }
   console.log('');
   console.log('组合:');
-  console.log('  --ensure-tabs 可与任意模式组合');
-  console.log('  --force 跳过 artifactSha256 防重复分发检查');
-  console.log('  --upload 仅与 --review 组合，走文件上传通道（大文件/代码）');
   console.log('  --mode role|scan 模式切换：role=角色化(默认), scan=代码扫描');
-  console.log('  --review <path> --analyze --architect                  连运：分发 + Layer A + Layer B + 架构师裁决一条命令完成');
-  console.log('  --review <path> --analyze --architect-local            同上，但裁决走本地占位（免 CDP 自检闭环）');
   console.log('');
   console.log('环境:');
-  console.log('  CDP: http://' + CDP_HOST);
-  console.log('  若不可达，请运行 ' + START_BAT);
+  console.log('  网页席: huashu-chrome MCP（旧 CDP 9222 / 1888 已退役，T-593/T-594）');
   console.log('  review 输出: ' + join(TITAN_ROOT, 'reviews', '<dispatchId>'));
   process.exit(0);
 }
@@ -427,7 +417,7 @@ if (repoOverride) {
 // T-49 R2 手术（002/008，执行器两轮假声明 ALREADY_RESOLVED 后人工接管）：删除与
 // cdp-client.mjs 逐字节相同的内联 class CDP，改为 import——孪生重复实现正是 P-03
 // （镜像文件同步教训）的代码级根源：一处修 bug 另一处不知道。
-import { CDP_HOST, TITAN_ROOT, OUT_ROOT_PROBE, MAX_REPORT_CHARS, AUTO_UPLOAD_CHARS, MAX_UPLOAD_BYTES, START_BAT, REVIEWERS_YAML } from './lib/constants.mjs';
+import { CDP_HOST, TITAN_ROOT, OUT_ROOT_PROBE, MAX_REPORT_CHARS, AUTO_UPLOAD_CHARS, MAX_UPLOAD_BYTES, REVIEWERS_YAML } from './lib/constants.mjs';
 import { buildSourceHeader, buildReviewPrompt, buildUploadPrompt } from './lib/prompts.mjs';
 import { loadReviewersArray, loadEnabledReviewers, setReviewers, getReviewers } from './lib/reviewers.mjs';
 import { registerDailyDispatch, generateDispatchId, appendDispatchHistory, historyHasSha } from './lib/history-locks.mjs';
@@ -474,9 +464,8 @@ async function main() {
     } else {
       const ok = await ensureTabs();
       if (!ok) {
-        console.error('[FATAL] ensure-tabs failed: CDP 不可达或 reviewer tab 缺失');
-        console.error('请双击运行 ' + START_BAT + ' 启动 CDP Chrome，确认 enabled reviewer 网站已打开并登录后重试。');
-        process.exit(1);
+        console.error('[RETIRED] ensure-tabs failed: CDP 9222 已退役（T-593/T-594），网页席请用 huashu-chrome 逐席问答。');
+        process.exit(2);
       }
       if (mode === 'ensure-tabs') {
         console.log('[DONE] ensure-tabs only');
@@ -511,9 +500,9 @@ async function main() {
   try {
     version = await fetch('http://' + CDP_HOST + '/json/version').then(r => r.json());
   } catch (e) {
-    console.error('[FATAL] CDP 9222 不可达: ' + e.message);
-    console.error('请双击运行 ' + START_BAT + ' 启动 CDP Chrome，确认 enabled reviewer 网站已打开并登录后重试。');
-    process.exit(1);
+    console.error('[RETIRED] CDP 9222 已退役（T-593/T-594），该模式不可用: ' + e.message);
+    console.error('网页席请用 huashu-chrome 逐席问答；本地归并用 --analyze / --architect-local。');
+    process.exit(2);
   }
   const list = await fetch('http://' + CDP_HOST + '/json/list').then(r => r.json());
   const browserWS = version.webSocketDebuggerUrl;

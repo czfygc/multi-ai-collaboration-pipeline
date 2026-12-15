@@ -20,6 +20,8 @@ const PORT = Number(process.env.TITAN_GATEWAY_PORT || 5301);
 const ALLOWED_RAW = process.env.TITAN_ALLOWED_USER_IDS || '';
 const ALLOWED = new Set(ALLOWED_RAW.split(',').map(s => s.trim()).filter(Boolean));
 const NODE = process.env.NODE_EXECUTABLE || 'node';
+// T-623 阶段 1：--review/--run 自动分发链依赖已退役的 CDP 9222/1888，不再 spawn orchestrate。
+const RETIRED_MSG = '[RETIRED] 9222/1888 已于 2026-12-12 退役（T-593/T-594）。网页席请用 huashu-chrome 逐席问答；本地归并用 --analyze / --architect-local。';
 // T-153：每次 /task 请求一条 run 事件链（run.start → task.end / run.error）
 const ledger = createLedger();
 
@@ -59,14 +61,11 @@ function runTitanTask({ artifactPath, prompt, userId, trigger, mode, filePath })
     args.push('--scan', abs, '--auto-fix');
     timeoutMs = 1800000; // 30 分钟：scan 实测网页席 4 席 capture ~14.5min + auto-fix 执行链（T-122 e2e：16min 上限曾掐断执行链）
   } else if (artifactPath) {
-    // 绝对路径必须在 TITAN_ROOT 内
-    const abs = resolvePath(TITAN_ROOT, artifactPath);
-    if (!abs.startsWith(TITAN_ROOT + '\\') && abs !== TITAN_ROOT) {
-      return { ok: false, dispatchId: null, summary: 'artifact path outside TITAN_ROOT', stderr: '' };
-    }
-    args.push('--review', abs, '--analyze', '--architect-local');
+    // T-623：--review 自动分发链已退役（CDP 9222/1888），不再 spawn orchestrate.mjs。
+    return { ok: false, dispatchId: null, summary: RETIRED_MSG, stderr: '' };
   } else if (prompt) {
-    args.push('--run', prompt);
+    // T-623：--run 网页席分发已退役，同上。
+    return { ok: false, dispatchId: null, summary: RETIRED_MSG, stderr: '' };
   } else {
     return { ok: false, dispatchId: null, summary: 'need artifact_path or prompt', stderr: '' };
   }

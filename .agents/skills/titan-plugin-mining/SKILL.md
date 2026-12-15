@@ -45,7 +45,7 @@ provenance: original
 
 ## 4. 与 V2 `.agents/skills/` 的现状对比（2026-10-21）
 
-- 现有技能目录（18 个）：titan-cdp-browser-ops、titan-claw-connector、titan-cleanup、titan-code-review、titan-cross-session-memory、titan-diagnosing-bugs、titan-four-party-consult、titan-grilling、titan-handoff、titan-headless-clients、titan-multi-review-dispatch、titan-publish-sync、titan-quant-tool-discipline、titan-registry-edit、titan-review-channels、titan-search-then-interrogate、titan-tdd、diagram-design、router。
+- 现有技能目录（2026-10-21 历史快照，18 个；`titan-cdp-browser-ops` 已于 2026-12-13 随 T-623 删除）：titan-claw-connector、titan-cleanup、titan-code-review、titan-cross-session-memory、titan-diagnosing-bugs、titan-four-party-consult、titan-grilling、titan-handoff、titan-headless-clients、titan-multi-review-dispatch、titan-publish-sync、titan-quant-tool-discipline、titan-registry-edit、titan-review-channels、titan-search-then-interrogate、titan-tdd、diagram-design、router。
 - 索引文件：`registry.json`（skills 数组，name/category/description/triggers/keywords/alwaysAttach/payload）、`categories.json`（分类→skills 映射）。
 - 缺口（对应 T-149 报告 §六 完整性判定）：无跨客户端插件 manifest、无技能发布版本化、无 SKILL_MANIFEST.json。cursor/plugins 的 `plugin.json` + `mcp.json` + `skills/` 四层结构可作为补齐该缺口的参考（后续 T-151 候选）。
 

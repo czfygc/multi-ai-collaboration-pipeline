@@ -123,5 +123,27 @@ test-projects/landmine-001/
 # T-271 资产索引：派生文件，node orchestrator/asset-index.mjs build 可随时重建（228ms）。
 # 不入库避免每改一条台账就产生 247 KB 的提交噪声。
 orchestrator/config/asset-index.json
+# T-559 本地席运行态：总停状态 + 证据哈希链（本机运行数据，可再生，证据摘要另存 archive/evidence/）
+HARNESS/integrations/dia-bridge/state/
+# T-504 安全模式：运行态（连续失败计数/禁用状态）与禁用前备份，均可再生，不入库
+orchestrator/config/safe-mode-state.json
+orchestrator/config/safe-mode-state.json.bak-*
+orchestrator/config/safe-mode-state.json.corrupt-*
 orchestrator/state/
 dispatch-history.log
+
+# 2026-11-27 工作树遗留治理（依据 design-specs/20261123-工作区脏文件归属分类.md）
+# C 组：1888 网页席运行时数据（可再生，不入库；结论摘片段另存 archive/evidence/T-448/）
+run-events/
+# H 组 + 运行时 PID：tracked live log/PID 文件，持续写会反复弄脏工作树；文件保留磁盘
+HARNESS/recovery/dsh_recovery_start_lean_pid.txt
+archive/evidence/T-253/seat-actions.jsonl
+# A 组 V8 量化研究：预注册定义与脚本已归档 archive/evidence/T-499-dirtyfiles-20261123/，
+# 大体积中间产物只留磁盘（规则五：可再生二进制不入库）
+V8_Footprint_Package/
+v8_footprint_output/
+test_p1_regression/
+BTCUSDT-metrics-merged.csv.gz
+V8_Footprint_Deployment_Manifest.json
+# E 组：21MB 交付 zip 只留盘不入库（T-104 同类）
+archive/V2-delivery/*.zip

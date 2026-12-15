@@ -1,0 +1,678 @@
+{
+  "schemaVersion": 1,
+  "maxMatches": 3,
+  "maxFullPayloads": 3,
+  "skills": [
+    {
+      "name": "cue-omni-reader",
+      "category": "tools",
+      "description": "Parse and understand an HTTP(S) URL or an authorized local document, audio, or video source through Cue Omni Reader when the Agent has the official Omni MCP tools.",
+      "triggers": [
+        "解析 URL",
+        "解析",
+        "解析URL",
+        "Cue Omni",
+        "文档解析"
+      ],
+      "keywords": [
+        "解析",
+        "URL/文档",
+        "Cue",
+        "Omni",
+        "触发词",
+        "URL"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "decision-matrix",
+      "category": "review",
+      "description": "Compare options with weighted scoring, pros and cons, pre-mortems, opportunity costs, and ICE prioritization. Use when a user wants to reason through a choice, expose assumptions, or rank alternatives.",
+      "triggers": [
+        "加权评分",
+        "决策矩阵",
+        "利弊分析",
+        "ICE优先级",
+        "前瞻分析"
+      ],
+      "keywords": [
+        "加权评分/利弊/前瞻分析比较",
+        "EAgent"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "diagram-design",
+      "category": "diagrams",
+      "description": "【图表】画架构图/流程图/时序图/状态机/ER/泳道/看板（HTML/SVG/PNG）。触发词：画图 / 架构图 / 流程图 / 时序图 / 泳道图",
+      "triggers": [
+        "画图",
+        "架构图",
+        "流程图",
+        "时序图",
+        "泳道图"
+      ],
+      "keywords": [
+        "架构图/流程图/时序图/状态机/ER/泳道"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "documentation-writer",
+      "category": "ops",
+      "description": "Create or revise software documentation using the Diátaxis distinction between tutorials, how-to guides, reference, and explanation. Use for README sections, product and API documentation, operational guides, onboarding material, or restructuring an existing documentation set.",
+      "triggers": [
+        "写文档",
+        "Diátaxis",
+        "技术文档",
+        "README"
+      ],
+      "keywords": [
+        "Diátaxis",
+        "文档编写",
+        "触发词",
+        "写文档"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "find-a-way",
+      "category": "process",
+      "description": "【流程】想办法：任务被挡住时先换路再交回（403/登录墙/限流/超时/空结果/工具报错），用户拒绝一个批准请求后继续任务，交付前逐样对账。触发词：被挡住 / 打不开 / 403 / 要登录 / 限流 / 做不到 / 换路 / find-a-way",
+      "triggers": [
+        "被挡住"
+      ],
+      "keywords": [
+        "被挡住/交回前先换路",
+        "403/登录墙/限流/空结果",
+        "触发词",
+        "被挡住"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "local-seat-delivery",
+      "category": "process",
+      "description": "【协作流程】本地席位互通：经 3080 统一入口或 dsh 3081 桥给本地席位投递消息并核对回执（oc-1/oc-2/Cline/Harness 实投；Kilo 走任务派发）。触发词：投递消息 / 席位互通 / deliver / 给另一个席位发消息",
+      "triggers": [
+        "投递消息",
+        "席位互通"
+      ],
+      "keywords": [
+        "3080",
+        "/api/deliver",
+        "dsh",
+        "3081",
+        "桥投递给本地席位",
+        "oc-1/oc-2/Cline/Harness",
+        "实投",
+        "Kilo",
+        "走任务派发",
+        "触发词",
+        "投递消息",
+        "席位互通"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "msix-binary-patch",
+      "category": "ops",
+      "description": "【运维】MSIX/UWP 包内文件与二进制等长字节补丁：WindowsApps 写权限、文件被占用、补丁后必须重注册重启、大二进制不碰 Ghidra。触发词：改 WindowsApps / MSIX 改文件 / 二进制打补丁 / 等长替换 / Access denied / 文件被占用 / Dia 打补丁 / Ghidra 超时 / 压缩 JS grep 刷屏",
+      "triggers": [
+        "等长替换",
+        "Access denied",
+        "Ghidra 超时"
+      ],
+      "keywords": [
+        "WindowsApps/MSIX",
+        "包内文件",
+        "二进制等长补丁",
+        "触发词",
+        "等长替换",
+        "Access",
+        "denied",
+        "Ghidra",
+        "超时"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "nodekit-staleness-checklist",
+      "category": "tools",
+      "description": "改动 D:\\\\Programs\\\\sing-box\\\\nodekit\\\\*.py 后必须重启 3003 UI（TitanSingBoxUI），否则下次 UI 触发的 rebuild 会用内存里的旧模块覆盖新修复（2026-11-19 事故）",
+      "triggers": [
+        "nodekit",
+        "改py重启3003"
+      ],
+      "keywords": [
+        "nodekit/*.py",
+        "重启",
+        "3003",
+        "UI",
+        "触发词",
+        "nodekit"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-best-practices",
+      "category": "tools",
+      "description": "【工具链】按需加载模式与技能触发词瘦身、skill-router 避坑。触发词：最佳实践 / 避坑指南 / 按需加载 / 技能路由",
+      "triggers": [
+        "最佳实践",
+        "避坑指南",
+        "按需加载",
+        "技能路由"
+      ],
+      "keywords": [
+        "按需加载与技能触发词瘦身/避坑"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-cleanup",
+      "category": "ops",
+      "description": "【发布运维】工作区大扫除：回收空间、整理知识库与归档，不丢规则/台账/证据。触发词：大扫除 / 整合清理 / 腾空间 / 清理硬盘",
+      "triggers": [
+        "大扫除",
+        "整合清理",
+        "腾空间",
+        "清理硬盘"
+      ],
+      "keywords": [
+        "工作区大扫除",
+        "不丢证据",
+        "/删前引用扫描/清理空间"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-code-review",
+      "category": "review",
+      "description": "【评审复核】评审分支/PR/未完成改动：规范轴与规格轴并排，不重排不越权改码。触发词：评审 / 复查改动 / 能不能合 / review",
+      "triggers": [
+        "评审",
+        "复查",
+        "review",
+        "代码评审"
+      ],
+      "keywords": [
+        "评审分支/PR/改动",
+        "双轴并排"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-complex-implementation",
+      "category": "development",
+      "description": "【开发测试】写复杂逻辑前先落可执行实施计划：一任务一提交、逐任务验证。触发词：写复杂逻辑 / 改多个文件 / 重构 / 新增子系统 / 动执行链",
+      "triggers": [
+        "写复杂逻辑",
+        "改多个文件",
+        "重构",
+        "新增子系统",
+        "动执行链"
+      ],
+      "keywords": [
+        "写复杂逻辑前先落可执行实施计划"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-defect-census",
+      "category": "review",
+      "description": "全仓静态缺陷普查：多路只读子审计 → [F]/[A]/[B]/[X] 分级 → 作者抽验 → 寄存器 + 处置清单 → 非作者复核。触发词：缺陷普查 / defect census / 全仓体检 / 缺陷清单",
+      "triggers": [
+        "缺陷普查",
+        "defect census",
+        "全仓体检",
+        "缺陷清单"
+      ],
+      "keywords": [
+        "全仓缺陷普查",
+        "触发词",
+        "缺陷普查"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-delivery-discipline",
+      "category": "ops",
+      "description": "【协作流程】交付物传递：路径与命名严格按任务原文执行，有疑问先问用户；附 manifest 与变更说明，交付前回读原文逐项核对。触发词：交付 / 回传 / 传文件 / 交给muse / zip / 压缩包。",
+      "triggers": [
+        "交付",
+        "回传",
+        "传文件",
+        "交给muse"
+      ],
+      "keywords": [
+        "交付物传递",
+        "路径/命名严格按原文",
+        "有疑问先问",
+        "触发词",
+        "交付/回传/传文件/交给muse"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-diagnosing-bugs",
+      "category": "diagnostics",
+      "description": "【排障调研】难 bug/回退/挂死：先建可复现回路再排假设；含未知事物探寻 SOP。触发词：诊断 / 查这个 bug / 为什么报错 / 变慢了 / 先 Google 搜",
+      "triggers": [
+        "诊断",
+        "查bug",
+        "为什么报错",
+        "变慢了",
+        "挂死",
+        "先Google搜"
+      ],
+      "keywords": [
+        "bug/挂死/复现不了",
+        "先造反馈回路"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-evidence-before-claims",
+      "category": "process",
+      "description": "【协作流程】宣称完成/已修/通过前，先跑本轮新鲜验证并读全输出。触发词：完成 / 已修复 / 全绿 / 可以提交 / 改台账 done",
+      "triggers": [
+        "完成",
+        "已修复",
+        "全绿",
+        "可以提交",
+        "改台账done"
+      ],
+      "keywords": [
+        "宣称完成前跑新鲜验证",
+        "触发词",
+        "完成"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-four-party-consult",
+      "category": "review",
+      "description": "【评审复核】4 会诊/多方独立复核：管道模式或 4 席同题交叉审问，产出决策输入。触发词：4 会诊 / 交叉审问 / multi-review / 复杂问题问四家",
+      "triggers": [
+        "4会诊",
+        "交叉审问",
+        "多方复核",
+        "会诊"
+      ],
+      "keywords": [
+        "会诊/多方独立复核",
+        "网页"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-gate-triage",
+      "category": "process",
+      "description": "【协作流程】闸门红了先分诊：真红/假红/欠账三分类 + 按台账 files 定归属 + 只修不增。触发词：闸门红 / verify-gate 失败 / 假红 / 红项归属 / 修闸门",
+      "triggers": [
+        "闸门红",
+        "verify-gate失败",
+        "假红",
+        "红项归属",
+        "修闸门"
+      ],
+      "keywords": [
+        "闸门红分诊",
+        "真红/假红/欠账",
+        "触发词",
+        "闸门红"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-grilling",
+      "category": "process",
+      "description": "【协作流程】需求有歧义时先盘问：整条设计树当前前沿一次问完，每问附推荐答案。触发词：盘问我 / 格栅 / 把需求问清楚 / grill me",
+      "triggers": [
+        "盘问我",
+        "格栅",
+        "把需求问清楚",
+        "grill"
+      ],
+      "keywords": [
+        "需求有歧义时先盘问",
+        "每问附推荐答案"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-handoff",
+      "category": "process",
+      "description": "【协作流程】把会话压成交接文档给别的代理/新会话：写什么、存哪、M3 纪律。触发词：交接 / 写交接文档 / 换个会话继续",
+      "triggers": [
+        "交接",
+        "写交接文档",
+        "换个会话继续"
+      ],
+      "keywords": [
+        "交接文档",
+        "换会话/换代理继续"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-headless-clients",
+      "category": "invocation",
+      "description": "【调用验证】后台调用四客户端（OpenCode/Cline/Kilo/Harness）交叉验证与独立复核。触发词：后台调用 X 客户端 / 交叉验证 / 独立复核 / 查错通道选型",
+      "triggers": [
+        "后台调用",
+        "交叉验证",
+        "独立复核",
+        "派谁",
+        "网页席",
+        "本地验证",
+        "查错通道",
+        "8方查错"
+      ],
+      "keywords": [
+        "后台调用/交叉验证/派谁/查错通道/8方查错/串行互斥/并行拒绝"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-parallel-delegation",
+      "category": "process",
+      "description": "【协作流程】大任务切给 4 客户端并行：按文件所有权分区，派单前先探活模型。触发词：并行 / 委派 / 分给别的客户端 / 派活 / 协作 / 给客户端发消息 / 投递消息 / 跨客户端消息",
+      "triggers": [
+        "并行",
+        "派活",
+        "委派",
+        "分给别的客户端",
+        "协作"
+      ],
+      "keywords": [
+        "客户端并行",
+        "分区",
+        "触发词",
+        "并行/派活"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-plugin-mining",
+      "category": "tools",
+      "description": "【工具链】只挖插件与技能：梳理结构与许可映射，不 vendor 第三方原文。触发词：挖插件 / 挖技能 / plugin mining",
+      "triggers": [
+        "挖插件",
+        "挖技能",
+        "plugin mining"
+      ],
+      "keywords": [
+        "挖插件/技能",
+        "只借鉴规范不",
+        "vendor"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-positive-loop",
+      "category": "process",
+      "description": "【协作流程】正向循环：技能→实战→多方会诊→落地→自查更正→窄口径复验→沉淀。触发词：正向循环 / 自查更正 / 回放口径 / 多方智慧 / 闭环复用",
+      "triggers": [
+        "正向循环",
+        "自查更正",
+        "回放口径",
+        "多方智慧"
+      ],
+      "keywords": [
+        "正向循环",
+        "技能→实战→多方会诊→落地→自查更正→窄口径复验→沉淀",
+        "触发词",
+        "自查更正",
+        "回放口径",
+        "多方智慧"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-publish-sync",
+      "category": "ops",
+      "description": "【发布运维】同步到发布树/GitHub：必同步 vs 禁同步边界与公开面红线。触发词：更新发布 / 同步发布 / 推 GitHub / 发 Release",
+      "triggers": [
+        "推 GitHub",
+        "更新发布",
+        "同步发布",
+        "推GitHub",
+        "发Release"
+      ],
+      "keywords": [
+        "同步发布树/推",
+        "GitHub",
+        "触发词"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-quant-tool-discipline",
+      "category": "quantitative-research",
+      "description": "【量化】量化选型纪律：点时一致/OOS/成本/Deflated Sharpe/参数敏感性。触发词：量化 / 回测 / 因子 / IC / Sharpe",
+      "triggers": [
+        "量化",
+        "回测",
+        "因子",
+        "IC",
+        "Sharpe"
+      ],
+      "keywords": [
+        "量化选型纪律",
+        "点时/OOS/DSR"
+      ],
+      "alwaysAttach": true,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-registry-edit",
+      "category": "ledger",
+      "description": "【台账记忆】改台账走 edit-issue.mjs（内置写确认闸）；含跨会话持久记忆。触发词：登记任务 / 更新台账 / 改台账 / 记住这个",
+      "triggers": [
+        "登记任务",
+        "更新台账",
+        "改台账",
+        "记住这个",
+        "加载记忆",
+        "加载",
+        "调出",
+        "读取记忆"
+      ],
+      "keywords": [
+        "台账新增/更新",
+        "跨会话记忆",
+        "加载/调出/读取记忆"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-secret-hygiene",
+      "category": "process",
+      "description": "【协作流程】KEY 零明文：写任何文件前过清单，写后扫描；泄露事故按四步 SOP 处置。触发词：密钥 / 凭据 / 泄露 / secret scan / 轮换",
+      "triggers": [
+        "密钥",
+        "泄露",
+        "凭据",
+        "secret scan",
+        "轮换"
+      ],
+      "keywords": [
+        "KEY",
+        "零明文",
+        "写前过清单",
+        "触发词",
+        "密钥/泄露"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-session-retro",
+      "category": "process",
+      "description": "【协作流程】会话/踩坑收尾：结构化复盘，结论沉淀技能/测试/台账/记忆四件套；全量会话复盘与同类条目归并。触发词：会话快结束 / 事故收尾 / 复盘收尾 / 全量会话复盘 / 合并同类条目 / 会话清理",
+      "triggers": [
+        "会话快结束",
+        "事故收尾",
+        "复盘收尾"
+      ],
+      "keywords": [
+        "复盘四问",
+        "四件套",
+        "全量会话复盘/合并同类条目/会话清理"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-skill-evolution",
+      "category": "process",
+      "description": "【协作流程】技能自演进：复盘提取信号→聚类→起草→回测→采纳，把坑变成闸。触发词：复盘收尾 / 沉淀四件套 / 演进技能 / 技能回测",
+      "triggers": [
+        "复盘收尾",
+        "沉淀四件套",
+        "演进技能",
+        "技能回测"
+      ],
+      "keywords": [
+        "复盘收尾收割信号",
+        "触发词",
+        "复盘收尾"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-snapshot-rollback",
+      "category": "ops",
+      "description": "【发布运维】高风险改动前留快照+SHA256 清单，失败按清单逆序回滚。触发词：快照 / 回滚 / 装插件前 / 改配置前",
+      "triggers": [
+        "快照",
+        "回滚",
+        "装插件前",
+        "改配置前"
+      ],
+      "keywords": [
+        "高风险改动前快照+SHA256",
+        "触发词",
+        "快照"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "titan-tdd",
+      "category": "development",
+      "description": "【开发测试】TDD 红绿重构：一条竖切片、测试落 orchestrator/test/、修复提交带回归测试。触发词：TDD / 红绿重构 / 先写测试 / 加回归测试 / 跑测试",
+      "triggers": [
+        "TDD",
+        "红绿重构",
+        "先写测试",
+        "加回归测试",
+        "跑测试"
+      ],
+      "keywords": [
+        "TDD",
+        "红绿重构",
+        "跑测试只看结构化结论"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "ui-ux-pro-max",
+      "category": "development",
+      "description": "【开发测试】UI/UX 设计智能：风格/配色/字体/图标/图表/组件与可访问性，本地可查不联网。触发词：UI设计 / UI/UX / 配色 / 排版 / 组件 / 可访问性 / shadcn / 面板土味",
+      "triggers": [
+        "UI设计",
+        "配色",
+        "排版",
+        "shadcn",
+        "面板土味"
+      ],
+      "keywords": [
+        "UI/UX",
+        "设计智能",
+        "风格/配色/字体/图标/图表/组件/可访问性",
+        "本地可查不联网",
+        "触发词",
+        "UI设计",
+        "配色",
+        "排版",
+        "shadcn",
+        "面板土味"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "web-seat-huashu",
+      "category": "browser",
+      "description": "【浏览器】huashu-chrome MCP 网页席标准流程：先 learnings 再 tabs/snapshot/read_text，act 批量发问，原文无损落盘，多席隔离与红线。触发词：网页席 / huashu / 问网页 AI / 多席问答 / 网页写入",
+      "triggers": [
+        "网页席",
+        "问网页 AI",
+        "snapshot"
+      ],
+      "keywords": [
+        "huashu-chrome",
+        "网页席标准流程",
+        "learnings/tabs/snapshot/act/read_text",
+        "多席隔离",
+        "红线",
+        "触发词",
+        "网页席",
+        "问网页",
+        "AI"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    },
+    {
+      "name": "zero-slop",
+      "category": "development",
+      "description": "Inspect or rewrite prose that sounds formulaic while preserving source facts, voice, and format. Use for de-slopping, humanizing, prose audits, or a final writing-quality gate. Do not use it as an authorship detector or to evade disclosure requirements.",
+      "triggers": [
+        "去冗余",
+        "人性化",
+        "散文审计",
+        "de-slop",
+        "质量闸"
+      ],
+      "keywords": [
+        "检测/改写公式化散文",
+        "质量闸",
+        "EAgent"
+      ],
+      "alwaysAttach": false,
+      "payload": "SKILL.md"
+    }
+  ]
+}

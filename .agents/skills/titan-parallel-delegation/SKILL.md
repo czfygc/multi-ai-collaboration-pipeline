@@ -1,6 +1,6 @@
 ---
 name: titan-parallel-delegation
-description: "【协作流程】大任务切给 4 客户端并行：按文件所有权分区，派单前先探活模型。触发词：并行 / 委派 / 分给别的客户端 / 派活 / 协作"
+description: "【协作流程】大任务切给 4 客户端并行：按文件所有权分区，派单前先探活模型。触发词：并行 / 委派 / 分给别的客户端 / 派活 / 协作 / 给客户端发消息 / 投递消息 / 跨客户端消息"
 user-invocable: true
 version: 1.1.0
 requires: node, git
@@ -55,6 +55,16 @@ evidence_required:
   - "贴原始输出，证据落 archive/evidence/T-172/"
 ```
 
+## 1.2 派活守卫五条（AgentCast 模式内化，2026-12-11）
+
+> 来源：AgentCast（MIT）的五条流程守卫，只取机制不装插件；与 §1 五条铁律叠加，不替代。
+
+1. **干净目录检查**：派活前扫目标目录的 `git status`；有未提交改动就先备独立干净副本，验收后再合，不在当前工作树上直接派。
+2. **只读提示词 + 事后 diff 比对**：把"只读"写进提示词，回收时比对前后 diff。提示词级约束**不是系统级硬隔离**——禁拿去审来历不明的外部仓库；KEY 零明文仍适用。
+3. **禁递归派活**：子助手/子代理禁止再派活，自动跳过当前主助手，防上下文串味与递归放大。
+4. **两轮上限**：同一问题最多两轮；两轮不收敛按 M3 移交他人，不许无限拉锯。
+5. **失败冷却**：子席失败后进入冷却，不立刻重派同一任务，避免额度空转。
+
 ## 2. 派单前必做：选档 + 探活（省 90s 废话 + 省稀缺额度的关键一步）
 
 ```powershell
@@ -90,6 +100,8 @@ HARD BOUNDARIES
               - 不许加依赖、不许联网
 STYLE         跟仓内现有代码一致；注释用 //（Node 24 不认 # 注释）；UTF-8
 ACCEPTANCE    你必须自己跑并贴原始输出的验收命令（逐条）
+              - 日常定向: node orchestrator/gate-fast.mjs
+              - 验收/合并点: node orchestrator/verify-gate.mjs --full（与 Kilo CV 的串行由通行权队列强制，T-628）
 DELIVER       结尾固定三行：VERDICT: PASS / FILES: ... / TESTS: ...
 ```
 
@@ -129,3 +141,16 @@ DELIVER       结尾固定三行：VERDICT: PASS / FILES: ... / TESTS: ...
 - [ ] 跑任务自带验收命令 + `node orchestrator/verify-gate.mjs`
 - [ ] 非作者客户端复核 → `archive/evidence/<T-xx>/`
 - [ ] 台账 done + 共享记忆落盘
+
+## 8. 跨客户端投递消息（3080 /api/oc/api/deliver，2026-12-10 首次打通，2026-12-14 迁至 3080）
+
+要把一段话（缺陷报告/交接/提醒）**直接塞进另一个客户端正在跑的会话**，不用等它下次看文件：
+
+1. **选会话**：`GET http://127.0.0.1:3080/api/oc/api/sessions` → `.sessions[]` 含 `account/busy/updated/title`。挑对方 `busy=true` 且 `updated` 是刚刚的那条——**先确认不是自己**（自己的活跃会话也长这样，投给自己会自说自话）。
+2. **token**：`orchestrator/run-events/opencode-web-console/deliver-token`（x-delivery-token 请求头）。
+3. **payload**：`{sender, account, sessionID|directory, readonly:true, text}`——指定 `sessionID` 投进既有会话；`readonly:true` 走只读租约不抢对方的写锁。
+4. **发**：`POST http://127.0.0.1:3080/api/oc/api/deliver`，Content-Type `application/json; charset=utf-8`，**body 用 UTF-8 字节体**。CJK 别写进 pwsh 内联命令（控制台编码会嚼烂）——payload 落成 JSON 文件 + `.ps1` 读文件发送。
+5. **回执判读**：`{ok:true, messageID, lease:{holder:null}}` = 成功入会话；401=token 路径不对，409=撞租约（对方会话持写锁时改 `readonly:true` 或等）。
+
+样例照抄：`archive/evidence/T-580/deliver.ps1` + `deliver-payload.json` + `deliver-result.json`（实测 messageID=msg_25cb7ed50001WWEU1NdKrOZXLh 投进 OpenCode2 的 geczfy 活跃会话）。
+边界：这是**给对方看的投递**，不是抢对方会话的操作权；对方 busy 时消息排队/追加，别用它做需要即时应答的握手——要应答还是走共享记忆/台账。
