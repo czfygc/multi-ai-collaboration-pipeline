@@ -123,7 +123,7 @@
 | retired-entry | retired-entry.test.mjs | T-623 阶段1 退役入口 fail-fast：--run/--run-file/--review/--probe/--screenshot/--ensure-tabs/--architect 统一 [RETIRED]+exit 2；--self-check/--help 不被误拦 |
 
 ## 追加登记（T-334 复盘，2026-11-26）
-| patch-safety | patch-safety.test.mjs | T-334 复盘回归：D:\tmp\Temp\opencode\patch_*.py 改 .py 源码后必须 ast.parse 校验（防正则删行连带删闭合括号 → SyntaxError: '{' was never closed）；整文件写 .py 必须同时 ast 校验 |
+| patch-safety | patch-safety.test.mjs | T-334 复盘回归：`<tmp>/patch_*.py` 改 .py 源码后必须 ast.parse 校验（防正则删行连带删闭合括号 → SyntaxError: '{' was never closed）；整文件写 .py 必须同时 ast 校验 |
 
 ## 追加登记（T-534 复盘，2026-11-29）
 | skill-wiring（追加断言） | skill-wiring.test.mjs | T-534 复盘回归：titan-evidence-before-claims 必须带「外部调查报告结论先现场复核」小节（核行号、动态状态带时点、recall 旧坑、报告建议不越用户禁令、复核证据看 DOL 口径）；防技能正文被回退 |

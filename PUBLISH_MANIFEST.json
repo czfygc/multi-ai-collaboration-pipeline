@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "generatedBy": "orchestrator/publish-sync.mjs",
   "sourceRepo": "TITAN_ARCHAEOLOGY",
-  "sourceCommit": "2ef581c6e512e492069179f0e7b718f373d39962",
-  "syncedAt": "2026-12-16T16:21:52.844Z",
+  "sourceCommit": "f1777d32bbc83bac52a421e23cc4485dbf6d2b64",
+  "syncedAt": "2026-12-16T16:25:15.470Z",
   "publishedFiles": 325,
-  "publishedFingerprint": "b5df6d7cc077cecde1068010498cd38e1afb35776eaf00c9b64e55cb50bbdfe2",
+  "publishedFingerprint": "bcb8704b400f8840579fc18476d25b4d4afcaeaba3102fc6a1e43f6500d3589b",
   "note": "本仓由本地工作区的发布树同步生成；来源提交见 sourceCommit；禁推清单见 publish-sync.mjs NEVER_PUBLISH。"
 }
