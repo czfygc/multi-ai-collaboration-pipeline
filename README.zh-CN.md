@@ -75,7 +75,7 @@ node orchestrator/supervisor.mjs status
 |---|---|
 | `orchestrator/` | 流水线本体：编排、CDP 浏览器驱动、审查流，含 `verify-gate.mjs`（语法/导入/CLI/测试/自检/体量/动态 import） |
 | `orchestrator/lib/` | 拆分后的职责模块（`scan-entry.mjs`、`analyze-core.mjs`、`architect.mjs`、`reviewers.mjs`、`task-card.mjs`、`stage-gate.mjs`、`model-health.mjs`、`supervisor.mjs` 等） |
-| `orchestrator/test/` | 46 个 gate 测试文件（`node --test orchestrator/test/`） |
+| [`orchestrator/test/`](orchestrator/test/) | gate 测试文件（`node --test orchestrator/test/`） |
 | `titan-memory/` | 跨客户端共享记忆 MCP 服务器（零依赖） |
 | `.agents/` | 评审协议技能（四方会诊、评审通道选型、并行委派、TDD、诊断等） |
 | `AGENTS.md` | 公开版协作契约（必加载，自包含，不含本机路径） |
@@ -123,7 +123,7 @@ node --test orchestrator/test/<name>.test.mjs
 
 ## 当前状态（Alpha / 未生产级）
 
-- 编排器已拆分至 `lib/` 职责模块，单文件体量 50 KiB 以下；`verify-gate` 全绿（syntax / import / CLI / test / self-check / size / 动态 import；46 个测试文件）。
+- 编排器已拆分至 `lib/` 职责模块，单文件体量 50 KiB 以下；`verify-gate` 全绿（syntax / import / CLI / test / self-check / size / 动态 import）。
 - 本仓库**不含任何真实 API key / 密钥值**；模型路由配置、交易研究、浏览器运行时数据均已刻意排除。
 - 下方"已知问题"如实披露——采用前请先读。
 
