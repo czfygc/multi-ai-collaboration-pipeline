@@ -1,8 +1,8 @@
 {
   "schemaVersion": "v1",
-  "generatedAt": "2026-12-16T09:06:12.442Z",
+  "generatedAt": "2026-12-16T09:38:43.070Z",
   "generator": "orchestrator/skill-manifest.mjs",
-  "baseRevision": "9505f68b1a25577d51a01e995386bcac5eb1408c57f3ef5c50ae090cdbc1c6e4",
+  "baseRevision": "49323698304cece9a612edc9d6ee887aaefb5b8d05ba10dd90b3ca049602083d",
   "skills": [
     {
       "name": "cue-omni-reader",
@@ -184,8 +184,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "49210ce15270ef2f0b676e309131bd9739cecc7af2a852bb13c5f56341db7580",
-      "treeSha256": "b80fb9d475f709df7bbcc554f4888e411fb6f45815693dd121a10d18ca971e46",
+      "sha256": "95c828fa2a3872ecb206774f4a67de34926d81dc11919c87001d248a2c7c2877",
+      "treeSha256": "08bc8b6d192456550241a8a7c8e0197b1b7a7a241bb718f4e4a36cd17b7075d0",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -385,8 +385,8 @@
         "origin": "obra/superpowers",
         "ref": "8ca22dba9a94f28898bbce59f2537ff4d87c747d"
       },
-      "sha256": "71a820dc9c420ccfd527d30102bd08615731c07ccd7be3256e89a35574a8c4c6",
-      "treeSha256": "9be1151d0733d3218e0e33bccfb84e0b549469894df584512354d4135ff3c8b8",
+      "sha256": "a1e8c2f11e09e2946f5b8ac18db930c9acc67b0ed0c37d88359e812b87896f48",
+      "treeSha256": "43dbdda539b85049e52bf6f64f189a49fae51c80a6855ceb86524b264becb268",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -486,8 +486,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "581a1fbb8480ddd465bf7bc9057d375123d7b25a1471bdf65474e23065262c4d",
-      "treeSha256": "4b1f14a7255dcc703b5c48946a650e9e2e331e9222e8ec3a798702c3eb2b7d3e",
+      "sha256": "dd16b0ab85d7f92a054e1d8af6938418826f3804a342f6ca663594e37d99073a",
+      "treeSha256": "8efef571b1e0180d3416f25a5cc179190740acc67d545d99fb07aec5335df6f4",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -686,8 +686,8 @@
         "origin": "Ebony-Vinyl/EAC-Desktop",
         "ref": "dsh-plugin-shield"
       },
-      "sha256": "7dc5d1e1c4a76d95ec4eb6388b8f5d9f920fdb83c4c577b379a1818bb971b35b",
-      "treeSha256": "a4917cb8d1911254bf421e8f1aeb70dfcaa0d4277998c1a6b5556f08d823eada",
+      "sha256": "e6c87ba39c45d6daff36d58f967260d93e09f2d554a9481f9f81f126ba778639",
+      "treeSha256": "f269aad272354a5900401576ab4c13a84b338d13db257a2aae77480bd767bd40",
       "entrypoints": [
         "SKILL.md"
       ],
