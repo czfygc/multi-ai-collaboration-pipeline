@@ -58,7 +58,7 @@ test('越界判据（DELTA-012 口径）：根内真、根外假、.. 穿越假'
     assert.equal(isInsideRoot(inside, root), true);
     assert.equal(isInsideRoot(root, root), true);
     assert.equal(isInsideRoot(join(root, '..', 'x.py'), root), false);
-    assert.equal(isInsideRoot('D:\\other\\x.py', root), false);
+    assert.equal(isInsideRoot(join(tmpdir(), 'other', 'x.py'), root), false);
     const chk = assertWithinRoot(join(root, '..', 'x.py'), root);
     assert.equal(chk.ok, false);
     assert.match(chk.reason, /越界/);
@@ -109,7 +109,7 @@ test('目录展开：单文件目标原样返回；不存在路径给原因', ()
   }
 });
 
-test('标记清单含 .git 与 AGENTS.md（外仓 D:\\V8 靠 AGENTS.md 通过）', () => {
+test('标记清单含 .git 与 AGENTS.md（外部项目根靠 AGENTS.md 通过）', () => {
   assert.ok(REPO_MARKERS.includes('.git'));
   assert.ok(REPO_MARKERS.includes('AGENTS.md'));
 });

@@ -36,7 +36,7 @@ This is an **Alpha** release. Please confirm you accept:
 
 1. Open the repository home page <https://github.com/czfygc/multi-ai-collaboration-pipeline>
 2. Click **Code** → **Download ZIP**
-3. Unzip to a folder you like, e.g. `D:\myproject`
+3. Unzip to a folder you like, e.g. `%USERPROFILE%\myproject`
 
 ### Step 3: Install dependencies in a terminal
 

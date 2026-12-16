@@ -36,7 +36,7 @@
 
 1. 打开仓库首页 <https://github.com/czfygc/multi-ai-collaboration-pipeline>
 2. 点 **Code** 按钮 → **Download ZIP**
-3. 解压到你喜欢的位置，例如 `D:\myproject`
+3. 解压到你喜欢的位置，例如 `%USERPROFILE%\myproject`
 
 ### 第 3 步：在终端装依赖
 

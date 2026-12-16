@@ -393,7 +393,7 @@ After `architect-decision.md` is written: stop. Do not generate supplementary re
 - Auto-clicking a Cloudflare Turnstile challenge (the old `tools/_try_turnstile.mjs` was removed in T-610); hand it to the user via `ask` instead.
 - Letting reviewer A's prompt contain reviewer B's response.
 - Modifying P0 / P1-A / RD.
-- Stopping `E:\TITAN_RESEARCH`.
+- Stopping `<research-workspace>`.
 - Mass-migrating historical files during first deployment.
 - Dispatching while any SOP gate pre-check fails (challenge page up, regression broken, reviewer tab logged out).
 - Continuing into analyze/architect after `textLen=0` (silently absorbing capture failure).

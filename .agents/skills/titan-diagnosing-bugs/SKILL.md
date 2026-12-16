@@ -415,7 +415,7 @@ git log --oneline -20 -- <路径>                                             # 
 ## 6. 改结构化文件 / 重启后台服务两条纪律（2026-11-26 T-334 复盘）
 
 1. **改 `.py`/结构化文件一律「精确行/字符串替换」，改完立即 `ast.parse` 校验**；报 `SyntaxError: '{' was never closed` 之类先定位是不是删多/删少行，**禁止整文件覆盖"修复"**（M4 第2条）。实证：`patch_full.py` 正则删 `round_mode` 行时连带删掉 config dict 闭合 `...initial_capital...},` → line 439 `return {` 报错。
-2. **绝不按 `CommandLine -match` 杀 `cmd.exe`**（会杀到 watchdog 和自己的 shell）；只 `Stop-Process -Id <我启动的 PID>`。重启后台服务用专用脚本（如 `D:\V8\restart_v8.ps1`：按 PID 停旧服务 + 清锁 + 起 daemon + 验新键），不要手搓。实证：手搓 `kill -match 'daemon\.bat'` 杀 50+ cmd 含 watchdog 与自己 → V8 全停。
+2. **绝不按 `CommandLine -match` 杀 `cmd.exe`**（会杀到 watchdog 和自己的 shell）；只 `Stop-Process -Id <我启动的 PID>`。重启后台服务用专用脚本（如 `<project-root>\restart_service.ps1`：按 PID 停旧服务 + 清锁 + 起 daemon + 验新键），不要手搓。实证：手搓 `kill -match 'daemon\.bat'` 杀 50+ cmd 含 watchdog 与自己 → V8 全停。
 3. **验"改动生效"要验"加载新代码"的证据**：进程 CreationDate 是否新 + 输出是否出现新键（如 `paper_ladder_latest.json` 出现 `counts.open` 且无 `round_no`）；daemon 见旧服务存活就不重启，删锁 alone 不够。
 
 ## 7. PID 文件与真实监听者一致性（2026-11-29 T-432 实战）

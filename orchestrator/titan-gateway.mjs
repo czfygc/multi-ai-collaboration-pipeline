@@ -127,7 +127,7 @@ function runTitanTask({ artifactPath, prompt, userId, trigger, mode, filePath })
   if (!summary && mode === 'scan') {
     const sm = out.match(/\[SCAN\] findings=(\d+) -> (.+?)delta\.md/);
     if (sm) {
-      const scanDir = sm[2]; // 形如 D:\...\reviews\scan-xxx\layer-b\
+      const scanDir = sm[2]; // 形如 <work-root>\...\reviews\scan-xxx\layer-b\
       const bits = ['扫描发现 ' + sm[1] + ' 项问题'];
       const deltaPath = join(scanDir, 'delta.md');
       if (existsSync(deltaPath)) bits.push(readFileSync(deltaPath, 'utf8').slice(0, 1500));

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -47,10 +47,10 @@ test('project 字符集校验：字母数字点下划线连字符过；其它拒
   assert.equal(validateProject(null).value, null);
 });
 
-test('project 由仓名派生（--repo D:\\V8 → V8）', () => {
-  assert.equal(deriveProjectFromRepo('D:\\V8'), 'V8');
-  assert.equal(deriveProjectFromRepo('D:\\V8\\'), 'V8');
-  assert.equal(deriveProjectFromRepo('D:\\my repo\\X'), 'X');
+test('project 由仓名派生（仓根路径 → 末段仓名）', () => {
+  assert.equal(deriveProjectFromRepo(join(process.cwd(), 'V8')), 'V8');
+  assert.equal(deriveProjectFromRepo(join(process.cwd(), 'V8') + sep), 'V8');
+  assert.equal(deriveProjectFromRepo(join(process.cwd(), 'my repo', 'X')), 'X');
   assert.equal(deriveProjectFromRepo(null), null);
 });
 

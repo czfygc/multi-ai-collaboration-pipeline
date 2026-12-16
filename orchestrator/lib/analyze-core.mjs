@@ -476,10 +476,10 @@ export async function runAnalyze(dispatchId) {
   // S3: 主题键 —— scope 的第一段（orchestrate.mjs:500 → orchestrate.mjs；screenshot-timestamp → screenshot）。
   // 同主题、不同命题、不同 reviewer → COMPLEMENTARY（视角互补，不是共识也不是冲突）。
   function topicKey(scope) {
-    // P2-16: Windows 绝对路径 D:\TITAN\foo\bar.mjs:500 —— 只 replace \ → / 再 split
+    // P2-16: Windows 绝对路径 <repo-root>\foo\bar.mjs:500 —— 只 replace \ → / 再 split
     // 仍会把盘符当第一段（"d"），scope 归并失效。正确做法：先取路径基名（剥盘符与目录），
     // 再按 : - / 切第一段。
-    //   D:\TITAN\orchestrator\orchestrate.mjs:500 → orchestrate.mjs
+    //   <repo-root>\orchestrator\orchestrate.mjs:500 → orchestrate.mjs
     //   orchestrate.mjs:500                        → orchestrate.mjs
     //   screenshot-timestamp                       → screenshot
     const normalized = String(scope || '').replace(/\\/g, '/');
@@ -547,7 +547,7 @@ export async function runAnalyze(dispatchId) {
      const tokens = tokenizeProp(o.text);
      const topic = topicKey(o.scope);
      let target = null;
-     
+
      // Only check groups in the same topic using token pair indexing
      if (topicTokenPairIndex.has(topic)) {
        const pairIndex = topicTokenPairIndex.get(topic);
@@ -559,7 +559,7 @@ export async function runAnalyze(dispatchId) {
            pairs.add(`${tokenArray[i]}|${tokenArray[j]}`);
          }
        }
-       
+
        // Count how many pairs each group shares
        const groupScores = new Map();
        for (const pair of pairs) {
@@ -570,7 +570,7 @@ export async function runAnalyze(dispatchId) {
            }
          }
        }
-       
+
        // Find groups that meet the thresholds
        let bestScore = 0;
        let bestGroupIndex = -1;
@@ -584,17 +584,17 @@ export async function runAnalyze(dispatchId) {
            }
          }
        }
-       
+
        if (bestGroupIndex >= 0) {
          target = groupList[bestGroupIndex];
        }
      }
-     
+
      if (!target) {
        target = { propKey: pk, tokens, scope: o.scope, topic, occurrences: [], proposition: o.text.slice(0, 500) };
        const groupIndex = groupList.length;
        groupList.push(target);
-       
+
        // Add this group to the index
        if (!topicTokenPairIndex.has(topic)) {
          topicTokenPairIndex.set(topic, new Map());

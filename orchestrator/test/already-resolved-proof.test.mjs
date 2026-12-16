@@ -62,7 +62,7 @@ test('逐字校验：proof.file 与目标不一致 → false（防幻觉路径�
   const dir = mkdtempSync(join(tmpdir(), 'ar-proof-'));
   const abs = join(dir, 'target.mjs');
   writeFileSync(abs, 'const realCode = 42;\n', 'utf8');
-  assert.equal(proofLineMatches(abs, 'target.mjs', { file: 'D:/elsewhere/hax.mjs', line: 1, original: 'const realCode = 42' }), false);
+  assert.equal(proofLineMatches(abs, 'target.mjs', { file: join(tmpdir(), 'elsewhere', 'hax.mjs'), line: 1, original: 'const realCode = 42' }), false);
   assert.equal(proofFileMatches('src/target.mjs', './src/target.mjs'), true);
   assert.equal(proofFileMatches('target.mjs', 'target.mjs'), true);
   assert.equal(proofFileMatches('src/target.mjs', 'other.mjs'), false);

@@ -19,7 +19,7 @@
 //
 // 用法：
 //   import { scanSkills, validateSkill } from './skill-quality.mjs';
-//   const r = scanSkills({ skillsRoot: 'D:/x/.agents/skills' });
+//   const r = scanSkills({ skillsRoot: '<repo-root>/.agents/skills' });
 //   if (r.failed) console.error(r.skills.filter(s => !s.ok));
 
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';

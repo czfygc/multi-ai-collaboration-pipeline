@@ -67,6 +67,23 @@ test('public sources: no local absolute-path defaults (T-682)', () => {
     'orchestrator/weekly-upload.mjs',
     'orchestrator/weekly-sync.mjs',
     '.agents/skills/find-a-way/references/vetting.md',
+    // T-684: files covered by the public-tree placeholder pass (this file itself is excluded:
+    // its secretScan canaries must keep matching real leak patterns)
+    'USAGE_GUIDE.md',
+    'USAGE_GUIDE.zh-CN.md',
+    'orchestrator/lib/analyze-core.mjs',
+    'orchestrator/lib/load-skills.mjs',
+    'orchestrator/lib/skill-quality.mjs',
+    'orchestrator/titan-gateway.mjs',
+    'orchestrator/test/SUITES.md',
+    'orchestrator/test/lineage.test.mjs',
+    'orchestrator/test/repo-scope.test.mjs',
+    'orchestrator/test/upload-verify.test.mjs',
+    'orchestrator/test/already-resolved-proof.test.mjs',
+    '.agents/skills/titan-diagnosing-bugs/SKILL.md',
+    '.agents/skills/titan-four-party-consult/SKILL.md',
+    '.agents/skills/registry.json',
+    '.agents/skills/SKILL_MANIFEST.json',
   ];
   const bad = [];
   for (const f of files) {

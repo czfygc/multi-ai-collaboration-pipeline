@@ -1,6 +1,6 @@
 // lib/load-skills.mjs — T-253 B4：扫描本地 skill 目录，读取 SKILL.md frontmatter
 //
-// 参考 EAgent 技能体系（C:\_EAgent\SKILL\ 下每个 skill 含 SKILL.md frontmatter：
+// 参考 EAgent 技能体系（<EAgent-root>\SKILL\ 下每个 skill 含 SKILL.md frontmatter：
 // name/description/version/license）。让 DeepSeek 席知道可调用哪些本地技能，
 // 实现"远超越 EAgent"的技能调度能力。
 //

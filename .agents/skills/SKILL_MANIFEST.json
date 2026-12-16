@@ -1,8 +1,8 @@
 {
   "schemaVersion": "v1",
-  "generatedAt": "2026-12-16T16:06:01.282Z",
+  "generatedAt": "2026-12-16T18:08:10.970Z",
   "generator": "orchestrator/skill-manifest.mjs",
-  "baseRevision": "73b983b05d1333af11f599a241b88c038257ef0bfc3730d7ab83f8486f144009",
+  "baseRevision": "f623dc5679c187ec0593f423c79f04578b844f3a7e9253dfab25ec20c7814e9b",
   "skills": [
     {
       "name": "cue-omni-reader",
@@ -224,8 +224,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "6443ab7e61ceff41d221ef31d1fdd82e8ccd9bb2621561e41ce81e9aad9b68de",
-      "treeSha256": "bdb8945e11c896e9861044673caa357704406c3ceaea94296c552c0de6e4b0fc",
+      "sha256": "81b16d1c2ce8d31e652909f6beda6306e38430777edee52a7006edfa5fbe594f",
+      "treeSha256": "7977cab227b06e2a3da056f57cb87200d92ec7f6dfb60589fd930ab9f1d8b947",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -233,7 +233,7 @@
       "requires": "none",
       "tests": "manual: 改 build.py 后重启 TitanSingBoxUI → 3003 200 + curl 10810 gstatic 204 + config.json 新 tag 在位",
       "provenance": "original",
-      "description": "改动 D:\\\\Programs\\\\sing-box\\\\nodekit\\\\*.py 后必须重启 3003 UI（TitanSingBoxUI），否则下次 UI 触发的 rebuild 会用内存里的旧模块覆盖新修复（2026-11-19 事故）"
+      "description": "改动 <singbox-root>/nodekit/*.py 后必须重启 3003 UI（TitanSingBoxUI），否则下次 UI 触发的 rebuild 会用内存里的旧模块覆盖新修复（2026-11-19 事故）"
     },
     {
       "name": "titan-best-practices",
@@ -366,8 +366,8 @@
         "origin": "mattpocock/skills",
         "ref": "unversioned-MIT"
       },
-      "sha256": "30488c2f19898adaaae488cba3cc294462f8aae8bd80a2b2b7de246687bcfcf7",
-      "treeSha256": "2c7b7e6377a51a9b0a68aa12a7f2bc6a64dbbea159b0b07a55ed5dc51f5dd557",
+      "sha256": "1d8c6d63cca25846652434f40754be9e727cd42cdd58320d573791868b6de008",
+      "treeSha256": "78770e575a568d6896c2699b93eecdd2582501a2c19ce1678831aec21f22504f",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -406,8 +406,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "b2dff58665ef622b8dc651b7ade5c03e2f29606e9fae4e1c69d41f8bb46fd3c5",
-      "treeSha256": "c48f64cd38c9513e4fa77bace2aaa86ccb64725733148f33e7a4febdd900ecb5",
+      "sha256": "ef23ae5cce8bc435d3221fca80fd6d76e7691f52d351a36ba80a229853a4e27d",
+      "treeSha256": "06ad11167b82ef1807a15f43e7365565a25c8ccef610f60fef4420354158bc9a",
       "entrypoints": [
         "SKILL.md",
         "四方会诊_SOP.md"

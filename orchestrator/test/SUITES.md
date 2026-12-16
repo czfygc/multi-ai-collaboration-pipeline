@@ -22,8 +22,8 @@
 | run-events | run-events.test.mjs | T-153 Run 事件账本：run_id 形态、事件链 seq 递增、只追加、非法 run_id 拒写、payload 脱敏（密钥打码+长文本截断）、list 倒序、prune 保留策略、坏行不炸链 |
 | test-runner | run-tests.test.mjs | T-161 共享测试运行器：框架探测（vitest/jest/npm-test/pytest/node:test/探测不到）、命令构造（含 last_failed 变体）、输出解析（node spec+TAP / vitest / jest / pytest）、退化安全（解析不到不谎报通过）、target 白名单拒危险串、实跑红/绿两态、CLI --json 与人读摘要、输出长度上限（省 token） |
 | verify-profiles | verify-profiles.test.mjs | T-164 R4 verify 命令注册槽：配置结构、语言→profile 映射、扩展名推断、UNKNOWN 传播（缺 profile/缺能力/未知语言三种）、node/python syntax 实跑 PASS/FAIL、python 档不写 __pycache__（不污染被检仓）、CLI 退码 0/1/3 与用法错 2、pytest 禁 cache 环境、无 shell 元字符 |
-| repo-scope | repo-scope.test.mjs | T-167 R7 目标仓范围：仓库根判定（不存在/非目录/无标记拒；.git 与 AGENTS.md 过）、越界判据 DELTA-012（根内真/根外假/.. 穿越假）、目录目标展开（取源文件/跳噪声目录/上限截断）、单文件原样返回、标记清单含 AGENTS.md（D:\V8 靠它通过） |
-| lineage | lineage.test.mjs | T-165 R5 产物血缘：stage 枚举校验（合法/非法/空→null/大小写）、project 字符集校验、仓名派生（D:\V8→V8）、读取端容错（老产物无字段跳过不报错）、stage/project 组合筛选、CLI 单查与过滤 |
+| repo-scope | repo-scope.test.mjs | T-167 R7 目标仓范围：仓库根判定（不存在/非目录/无标记拒；.git 与 AGENTS.md 过）、越界判据 DELTA-012（根内真/根外假/.. 穿越假）、目录目标展开（取源文件/跳噪声目录/上限截断）、单文件原样返回、标记清单含 AGENTS.md（如 <project-root> 靠它通过） |
+| lineage | lineage.test.mjs | T-165 R5 产物血缘：stage 枚举校验（合法/非法/空→null/大小写）、project 字符集校验、仓名派生（<project-root>\V8→V8）、读取端容错（老产物无字段跳过不报错）、stage/project 组合筛选、CLI 单查与过滤 |
 | intent | intent.test.mjs | T-166 R6 意图落盘：代码枚举与 design-specs/intent.schema.json 一致（防漂移）、机器人三档模式→intent 映射、非法 intent 抛错、字段名与 schema 一致、长文本截断 + 疑似密钥打码、落盘文件名带 epoch ms、内容回读、列表倒序、坏文件不炸 |
 | catalog-alert-format | catalog-alert-format.test.mjs | T-372 model-catalog-sync 链同步告警拼接纯函数：kilo/ofm/anly 变更行生成 + frozen + 有/无 catalog msg 拼接 + ofm/anly 空数组回落 |
 | titan-v8-watchdog | titan-v8-watchdog.test.mjs | T-432 拉起后验证端口：注入 spawn/checkPort/sleep，恢复才清零；未恢复保持 FAIL_LIMIT 不误清零、不重复拉起（秒级确定性） |

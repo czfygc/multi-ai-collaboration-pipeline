@@ -146,7 +146,7 @@
     {
       "name": "nodekit-staleness-checklist",
       "category": "tools",
-      "description": "改动 D:\\\\Programs\\\\sing-box\\\\nodekit\\\\*.py 后必须重启 3003 UI（TitanSingBoxUI），否则下次 UI 触发的 rebuild 会用内存里的旧模块覆盖新修复（2026-11-19 事故）",
+      "description": "改动 <singbox-root>/nodekit/*.py 后必须重启 3003 UI（TitanSingBoxUI），否则下次 UI 触发的 rebuild 会用内存里的旧模块覆盖新修复（2026-11-19 事故）",
       "triggers": [
         "nodekit",
         "改py重启3003"
