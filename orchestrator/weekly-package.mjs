@@ -2,9 +2,9 @@
 // orchestrator/weekly-package.mjs — T-597 每周日打包 V2/V8（上传 Drive 仍人工）。
 //
 // 依据：工单《1888退役与闸门清理与周日打包-给OpenCode2-20261212》第 4 项。
-//   - 有更新才打包：V2 看仓库 HEAD，V8 看 D:\V8 HEAD；与上次状态一致则跳过并留一行日志。
+//   - 有更新才打包：V2 看仓库 HEAD，V8 看 V8_ROOT（默认 <repo>/../V8，可用 TITAN_V8_ROOT 覆盖）HEAD；与上次状态一致则跳过并留一行日志。
 //   - V2 包 = git archive HEAD（只含跟踪文件，天然排除 .env/运行产物）+ 逐文件 SHA256 清单。
-//   - V8 包 = 复用 D:\V8\tools\package_v8.py（分层 source/data、凭据强制排除、打包后自检）。
+//   - V8 包 = 复用 V8_ROOT\tools\package_v8.py（分层 source/data、凭据强制排除、打包后自检）。
 //   - 摘要 = 本周台账变化 / 结案单号 / 最近一次闸门状态 / 包哈希。
 //   - 失败重试一次由计划任务设置负责（RestartCount=1）；本脚本失败即非零退出。
 //
@@ -21,9 +21,9 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(__dirname, '..');
-const V8_ROOT = process.env.TITAN_V8_ROOT || 'D:\\V8';
+const V8_ROOT = process.env.TITAN_V8_ROOT || resolve(REPO, '..', 'V8');
 const DEFAULT_OUT = process.platform === 'win32'
-  ? (process.env.USERPROFILE ? process.env.USERPROFILE + '\\Downloads\\回传区' : 'D:\\Downloads\\回传区')
+  ? (process.env.USERPROFILE ? process.env.USERPROFILE + '\\Downloads\\回传区' : resolve(REPO, '..', 'Downloads', '回传区'))
   : join(REPO, 'dist');
 const STATE_REL = join('tmp', 'weekly-package-state.json');
 const LOG_REL = join('tmp', 'weekly-package.log');
@@ -150,8 +150,8 @@ function packageV2({ outDir, date }) {
 }
 
 function resolveV8Python(explicit) {
-  const candidates = [explicit, process.env.TITAN_PYTHON, 'python', join(REPO, '.venv', 'Scripts', 'python.exe'),
-    'D:\\Programs\\Python\\Python312\\python.exe', 'python3', 'py'].filter(Boolean);
+  const candidates = [explicit, process.env.TITAN_PYTHON, process.env.PYTHON, 'python',
+    join(REPO, '.venv', 'Scripts', 'python.exe'), 'python3', 'py'].filter(Boolean);
   const tried = [];
   for (const cand of candidates) {
     const probe = sh(cand, ['-c', 'import sys;print(sys.version_info[0])'], { timeout: 20000 });
@@ -161,7 +161,7 @@ function resolveV8Python(explicit) {
     const lock = sh(cand, [join(V8_ROOT, 'tools', 'package_v8.py'), '--check-lock'], { timeout: 60000 });
     if (lock.status === 0) return cand;
   }
-  throw new Error('找不到与 D:\\V8\\requirements.lock 匹配的 python3（试过: ' + tried.join(', ') + '）');
+  throw new Error('找不到与 ' + join(V8_ROOT, 'requirements.lock') + ' 匹配的 python3（试过: ' + tried.join(', ') + '）');
 }
 
 function packageV8({ outDir, date, python }) {
@@ -182,7 +182,7 @@ function buildSummary({ date, v2, v8, v2Head, v8Head, last, gateStatus, registry
     '',
     '- 生成时间：' + nowIso(),
     '- V2 HEAD：' + v2Head + (last?.v2Head ? '（上次 ' + last.v2Head + (last.date ? ' @' + last.date : '') + '）' : '（无上次记录）'),
-    '- V8 HEAD：' + (v8Head || '无（D:\\V8 不存在）') + (last?.v8Head ? '（上次 ' + last.v8Head + '）' : ''),
+    '- V8 HEAD：' + (v8Head || '无（' + V8_ROOT + ' 不存在）') + (last?.v8Head ? '（上次 ' + last.v8Head + '）' : ''),
     '',
     '## 本周台账变化（近 7 天结案）',
     ...(closed.length ? closed.map((c) => '- ' + c.id + ' ' + c.title + '（' + c.at + '）') : ['- 无']),

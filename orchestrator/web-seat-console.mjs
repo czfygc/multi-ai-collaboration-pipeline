@@ -15,7 +15,7 @@
 import http from 'node:http';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import { runSeatLoop } from './lib/seat-loop.mjs';
 import { startCDPManager, CDPManager } from './lib/cdp-manager.mjs';
 import { dispatch, getDispatchStatus, workLoop, getQueueStats } from './lib/dispatch.mjs';
@@ -97,8 +97,10 @@ async function ensureSeatTabs({ port = 9222, host = '127.0.0.1', log = console.l
   finally { cdp.close(); }
 }
 
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // 上传暂存目录（本地、只落此处；文件仅用于本次 CDP 直传，deepseek 侧消费后由用户自行清理）。
-const UPLOAD_DIR = 'D:\\tmp\\Temp\\opencode\\uploads';
+const UPLOAD_DIR = process.env.WEB_SEAT_UPLOAD_DIR
+  || path.resolve(REPO_ROOT, '..', 'tmp', 'Temp', 'opencode', 'uploads');
 const MAX_FILES = 9;             // deepseek 一次会话附件上限（EAgent 同款经验值）
 const MAX_FILE_BYTES = 20 * 1024 * 1024;   // 单文件 20 MB
 const MAX_TOTAL_BYTES = 45 * 1024 * 1024;  // 总附件 45 MB
@@ -471,7 +473,7 @@ async function main() {
     const { startCDPManager } = await import('./lib/cdp-manager.mjs');
     const r = await startCDPManager({
       port: 9222,
-      userDataDir: 'D:/tmp/cdp-profile',
+      userDataDir: process.env.WEB_SEAT_CDP_PROFILE || path.resolve(REPO_ROOT, '..', 'tmp', 'cdp-profile'),
     });
     console.log('invoke start-browser:', JSON.stringify(r));
   }

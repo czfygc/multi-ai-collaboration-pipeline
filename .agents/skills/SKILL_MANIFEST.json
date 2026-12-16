@@ -1,8 +1,8 @@
 {
   "schemaVersion": "v1",
-  "generatedAt": "2026-12-16T12:57:52.997Z",
+  "generatedAt": "2026-12-16T16:06:01.282Z",
   "generator": "orchestrator/skill-manifest.mjs",
-  "baseRevision": "b170bcf8d6ed8bb0d9ba3b6560438d3c2ee6040af6ebe3261e47fff3757797bd",
+  "baseRevision": "73b983b05d1333af11f599a241b88c038257ef0bfc3730d7ab83f8486f144009",
   "skills": [
     {
       "name": "cue-omni-reader",
@@ -163,7 +163,7 @@
         "ref": "e419580"
       },
       "sha256": "8aee2829386b6da89d071bd3c9ebdb1b26d27988106be574fe24bba160ab48df",
-      "treeSha256": "7eed28afc0cec8d65a9f86ff6773d44db38b202aef393ae841a3ccf438607d5b",
+      "treeSha256": "cbb970929f893f0098ae65ea2681ab40e723ac468c0f2d6b005194c23440371e",
       "entrypoints": [
         "SKILL.md",
         "references/routes.md",

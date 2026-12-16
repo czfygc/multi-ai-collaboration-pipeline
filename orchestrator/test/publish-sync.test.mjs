@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from 
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
   listPublishedFiles, fingerprint, secretScan, computeDrift, inferSourceCommit,
   readLedger, writeLedger, ledgerPath, isNeverPublish, sourceOf, PUBLISH_MAP,
@@ -54,6 +55,24 @@ test('buildPublishManifest: sourceRepo is a bare directory name, never an absolu
     assert.equal(m.publishedFingerprint, 'deadbeef');
     assert.equal(m.syncedAt, '2026-12-16T00:00:00.000Z');
   }
+});
+
+test('public sources: no local absolute-path defaults (T-682)', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const files = [
+    'orchestrator/tools/dsh-deliver.mjs',
+    'orchestrator/web-seat-console.mjs',
+    'orchestrator/weekly-package.mjs',
+    'orchestrator/weekly-upload.mjs',
+    '.agents/skills/find-a-way/references/vetting.md',
+  ];
+  const bad = [];
+  for (const f of files) {
+    readFileSync(join(root, f), 'utf8').split(/\r?\n/).forEach((line, i) => {
+      if (/(?<![A-Za-z])[A-Za-z]:[\\/]/.test(line)) bad.push(f + ':' + (i + 1));
+    });
+  }
+  assert.deepEqual(bad, [], 'local absolute paths must not appear in public sources');
 });
 
 test('listPublishedFiles: only git-tracked files count as the publish set', () => {

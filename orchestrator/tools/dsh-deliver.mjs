@@ -30,7 +30,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..', '..');
 export const DEFAULT_BASE = 'http://127.0.0.1:3081';
 export const DEFAULT_LOG = join(REPO_ROOT, 'orchestrator', 'run-events', 'supervisor', 'logs', 'dsh-web-lean.out.log');
-export const DEFAULT_TOKEN_FILE = 'D:\\local\\dsh-runtime-logs\\dsh-lean-token.txt';
+export const DEFAULT_TOKEN_FILE = process.env.DSH_LEAN_TOKEN_FILE
+  || resolve(REPO_ROOT, '..', 'local', 'dsh-runtime-logs', 'dsh-lean-token.txt');
 const TOKEN_PATTERN = /token=([A-Za-z0-9_-]+)/g;
 
 /** Collect the most recent distinct launch tokens: token file first, then log tail. */

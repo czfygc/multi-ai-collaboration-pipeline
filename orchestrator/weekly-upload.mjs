@@ -21,12 +21,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(__dirname, '..');
 const HOMES = [
-  process.env.TITAN_WEEKLY_HOME || (process.env.USERPROFILE ? process.env.USERPROFILE + '\\Downloads\\回传区' : 'D:\\Downloads\\回传区'),
+  process.env.TITAN_WEEKLY_HOME || (process.env.USERPROFILE ? process.env.USERPROFILE + '\\Downloads\\回传区' : resolve(REPO, '..', 'Downloads', '回传区')),
   join(REPO, 'dist'),
 ];
 const FOLDER_URL = 'https://drive.google.com/drive/u/0/folders/1MbjSQNKiXExSbE32QkbS32V4tLOKN6ox';
 const HUASHU_LIB = process.env.HUASHU_LIB
-  || 'D:\\local\\huashu-chrome\\node_modules\\huashu-chrome\\src\\lib\\rpc.js';
+  || resolve(REPO, '..', 'local', 'huashu-chrome', 'node_modules', 'huashu-chrome', 'src', 'lib', 'rpc.js');
 const LOCK_FILE = join(REPO, 'orchestrator', 'run-events', 'weekly-upload.lock.json');
 const LOG_FILE = join(REPO, 'orchestrator', 'run-events', 'weekly-upload.log');
 const LOCK_TTL_MS = 60 * 60 * 1000;
