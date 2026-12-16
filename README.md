@@ -75,7 +75,7 @@ Exit codes are uniform: `0 = PASS`, `1 = FAIL`, `3 = UNKNOWN` (**explicit unknow
 |---|---|
 | `orchestrator/` | Pipeline core: orchestration, CDP browser driving, review flow, plus `verify-gate.mjs` (syntax/import/CLI/test/self-check/size/dynamic import) |
 | `orchestrator/lib/` | Responsibility modules (`scan-entry.mjs`, `analyze-core.mjs`, `architect.mjs`, `reviewers.mjs`, `task-card.mjs`, `stage-gate.mjs`, `model-health.mjs`, `supervisor.mjs`, …) |
-| `orchestrator/test/` | 46 gate test files (`node --test orchestrator/test/`) |
+| [`orchestrator/test/`](orchestrator/test/) | Gate test files (`node --test orchestrator/test/`) |
 | `titan-memory/` | Cross-client shared memory MCP server (zero-dependency) |
 | `.agents/` | Review protocol skills (four-party consult, review channels, parallel delegation, TDD, diagnosis, …) |
 | `AGENTS.md` | Public collaboration contract (auto-loaded, self-contained, machine-path free) |
@@ -124,7 +124,7 @@ This repository is a curated public subset of the maintainer workspace. The full
 
 ## Status (Alpha / not production-grade)
 
-- Orchestrator split into `lib/` responsibility modules, single-file size below 50 KiB; `verify-gate` all green (syntax / import / CLI / test / self-check / size / dynamic import; 46 test files).
+- Orchestrator split into `lib/` responsibility modules, single-file size below 50 KiB; `verify-gate` all green (syntax / import / CLI / test / self-check / size / dynamic import).
 - This repository contains **zero real API keys / secret values**; model routing configs, trading research, and browser runtime data are intentionally excluded.
 - Honest known issues below — read them before adopting.
 
