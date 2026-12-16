@@ -221,6 +221,20 @@ export function fingerprint(pubDir, files) {
   return { sha256: sha256Text(lines.join('\n')), fileCount: lines.length };
 }
 
+/** 发布树来源清单：公开树不留本机绝对路径（T-680），sourceRepo 只写工作区目录名 */
+export function buildPublishManifest(localRoot, sourceCommit, fp, syncedAt = new Date().toISOString()) {
+  return {
+    schemaVersion: 1,
+    generatedBy: 'orchestrator/publish-sync.mjs',
+    sourceRepo: String(localRoot).replace(/[\\/]+$/, '').split(/[\\/]/).pop(),
+    sourceCommit,
+    syncedAt,
+    publishedFiles: fp.fileCount,
+    publishedFingerprint: fp.sha256,
+    note: '本仓由本地工作区的发布树同步生成；来源提交见 sourceCommit；禁推清单见 publish-sync.mjs NEVER_PUBLISH。'
+  };
+}
+
 export function secretScan(absPath, relPath) {
   const problems = [];
   for (const re of DENY_PATH) {
@@ -633,16 +647,7 @@ function cmdApply(opts) {
 
   // 发布树侧标记（随本次提交入库，克隆发布仓即知来源）
   const fp = fingerprint(pubDir, listPublishedFiles(pubDir));
-  const manifest = {
-    schemaVersion: 1,
-    generatedBy: 'orchestrator/publish-sync.mjs',
-    sourceRepo: localRoot.replace(/\\/g, '/'),
-    sourceCommit: git(localRoot, ['rev-parse', 'HEAD'], true),
-    syncedAt: new Date().toISOString(),
-    publishedFiles: fp.fileCount,
-    publishedFingerprint: fp.sha256,
-    note: '本仓由本地工作区的发布树同步生成；来源提交见 sourceCommit；禁推清单见 publish-sync.mjs NEVER_PUBLISH。'
-  };
+  const manifest = buildPublishManifest(localRoot, git(localRoot, ['rev-parse', 'HEAD'], true), fp);
   writeFileSync(join(pubDir, MANIFEST_NAME), JSON.stringify(manifest, null, 2) + '\n', 'utf8');
   console.log('  [标记] ' + MANIFEST_NAME);
 

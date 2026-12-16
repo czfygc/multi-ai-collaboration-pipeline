@@ -9,7 +9,7 @@ import { execFileSync } from 'node:child_process';
 import {
   listPublishedFiles, fingerprint, secretScan, computeDrift, inferSourceCommit,
   readLedger, writeLedger, ledgerPath, isNeverPublish, sourceOf, PUBLISH_MAP,
-  isCommitReachable, assertCommitReachable, findSourceCommitByContent
+  isCommitReachable, assertCommitReachable, findSourceCommitByContent, buildPublishManifest
 } from '../publish-sync.mjs';
 
 function sh(cmd, args, cwd) {
@@ -41,6 +41,19 @@ test('fingerprint: stable for identical content, changes when a file changes', (
     const f3 = fingerprint(pub, files);
     assert.equal(f3.sha256, f2.sha256, 'unchanged content must keep the fingerprint stable');
   } finally { sh('cmd', ['/c', 'rmdir', '/s', '/q', pub]); }
+});
+
+test('buildPublishManifest: sourceRepo is a bare directory name, never an absolute path', () => {
+  const fp = { fileCount: 2, sha256: 'deadbeef' };
+  for (const root of [process.cwd(), process.cwd() + '\\', '/home/someone/ws/']) {
+    const m = buildPublishManifest(root, 'abc123', fp, '2026-12-16T00:00:00.000Z');
+    assert.ok(!m.sourceRepo.includes('/') && !m.sourceRepo.includes('\\'), 'sourceRepo must not contain separators');
+    assert.ok(!/[A-Za-z]:[\\/]/.test(JSON.stringify(m)), 'public manifest must not contain a drive-letter path');
+    assert.equal(m.sourceCommit, 'abc123');
+    assert.equal(m.publishedFiles, 2);
+    assert.equal(m.publishedFingerprint, 'deadbeef');
+    assert.equal(m.syncedAt, '2026-12-16T00:00:00.000Z');
+  }
 });
 
 test('listPublishedFiles: only git-tracked files count as the publish set', () => {
