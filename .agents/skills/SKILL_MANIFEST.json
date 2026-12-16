@@ -1,8 +1,8 @@
 {
   "schemaVersion": "v1",
-  "generatedAt": "2026-12-15T07:17:21.310Z",
+  "generatedAt": "2026-12-16T09:06:12.442Z",
   "generator": "orchestrator/skill-manifest.mjs",
-  "baseRevision": "182d1ea6da169052c9bbc6ce32dffd2a6e9eade29dafcff4943811092cb1707b",
+  "baseRevision": "9505f68b1a25577d51a01e995386bcac5eb1408c57f3ef5c50ae090cdbc1c6e4",
   "skills": [
     {
       "name": "cue-omni-reader",
@@ -566,8 +566,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "08eafae50c81a58d914494f32d32fc8526c542c0fb3a6ba12bbcfebdb8e2cde7",
-      "treeSha256": "d05f8fbef56f63e5f9046bc3c3f19bae4d52ca546c1e6e51435a2c7d56ad8867",
+      "sha256": "519b0b2a720cea3de4ee1051b7ab788632346731534b6b2675de935aefb41564",
+      "treeSha256": "86a8aa2a56e860e57ffb7558dfe47d5301ecd8db87eaafd603fb212eeb9245d7",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -802,8 +802,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "3c6f2cf5e4f08e408faf5eb932ddd993cfac84d0d7b8c42aa966f2237e1d8ab6",
-      "treeSha256": "7cda93d32b80478419df02324c6595ddc122534fc70068f7b0200c4ec52323a0",
+      "sha256": "f5b7c405ca4328bd681c5594e8870c0dc80d75b30d7db5719b2279c19c0bbbdd",
+      "treeSha256": "7917c4977ad363b39bf10c407622fc337cabdb3067f5aa206a0599b4c2016e41",
       "entrypoints": [
         "SKILL.md"
       ],

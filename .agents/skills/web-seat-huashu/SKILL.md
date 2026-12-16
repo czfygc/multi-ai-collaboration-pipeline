@@ -52,6 +52,8 @@ provenance: original
 | 席位「沉默」 | 捕获时序：截图 → 会话历史 → `read_text` | 按顺序复核，不要判死 |
 | 撞验证码 | `snapshot` 是否挑战页 | `ask` 用户人工过，禁止自动点 |
 | MCP 工具不出现 | `opencode.json` 的 `mcp.servers.huashu-chrome.enabled` | 置 true 后**重启客户端**（只在启动时读开关） |
+| `INTERNAL 连不上桥`（扩展面板却显示「已连接」） | 是否另一个会话/agent 占着桥 | 扩展同一时刻只接一个本地端：点**本会话**面板的「重连」把连接拉回来；同一时刻只让一个会话启用 huashu-chrome MCP（用完即卸，AGENTS M7）；多 agent 共用时每条命令带 `tabId` |
+| SYSTEM 会话下桥连不上 | `~` 是否解析到 `systemprofile` | MCP 配置需把 `HOME`/`USERPROFILE` 指向真实用户目录（不是 `systemprofile`；桥配置在 `~/.huashu-chrome/bridge.json`，端口 8899） |
 | 读回是侧栏/UI 垃圾 | 是否抓错容器 | 用 `read_text` 指定正文，或 `query` 精确选择器 |
 
 ## 5. 实施计划与回滚
