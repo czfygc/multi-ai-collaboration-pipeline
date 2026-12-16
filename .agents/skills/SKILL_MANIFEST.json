@@ -1,8 +1,8 @@
 {
   "schemaVersion": "v1",
-  "generatedAt": "2026-12-16T09:38:43.070Z",
+  "generatedAt": "2026-12-16T12:57:52.997Z",
   "generator": "orchestrator/skill-manifest.mjs",
-  "baseRevision": "49323698304cece9a612edc9d6ee887aaefb5b8d05ba10dd90b3ca049602083d",
+  "baseRevision": "b170bcf8d6ed8bb0d9ba3b6560438d3c2ee6040af6ebe3261e47fff3757797bd",
   "skills": [
     {
       "name": "cue-omni-reader",
@@ -278,20 +278,21 @@
     {
       "name": "titan-code-review",
       "slug": "titan-code-review",
-      "version": "1.1.0",
+      "version": "1.3.0",
       "source": {
         "kind": "adapted",
         "origin": "mattpocock/skills",
         "ref": "unversioned-MIT"
       },
-      "sha256": "8c576530a3529b334f72720cf69fa9b83e83e5ebe36c9fe2bc85ce9edca36be1",
-      "treeSha256": "5792002eca635fec1a9b5f5a052e13c1732fdc3e5f3cecbe5ee2823453fa80e0",
+      "sha256": "4edb35e12baa38573d247de21c9ac02496558cd32241d03c3d246570bedb51df",
+      "treeSha256": "7cdfd7c5ae356fd3d7e2961948bfae9152ccd5a00ceff6360853a88dd815ec5b",
       "entrypoints": [
-        "SKILL.md"
+        "SKILL.md",
+        "references/architecture-debt-checklist.md"
       ],
       "readOnly": true,
       "requires": "none",
-      "tests": "manual: 拿一个真实 diff 跑双轴评审并核对 Standards 与 Spec 两侧结论",
+      "tests": "manual: 拿一个真实 diff 跑双轴评审并核对 Standards 与 Spec 两侧结论；T-676 起 Standards 轴先跑 review-prep 预扫（bundle+规则包）",
       "provenance": "adapted:mattpocock/skills#unversioned-MIT",
       "description": "【评审复核】评审分支/PR/未完成改动：规范轴与规格轴并排，不重排不越权改码。触发词：评审 / 复查改动 / 能不能合 / review"
     },
@@ -540,14 +541,14 @@
     {
       "name": "titan-positive-loop",
       "slug": "titan-positive-loop",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "source": {
         "kind": "original",
         "origin": "",
         "ref": ""
       },
-      "sha256": "513ebff7513155b841c3fd2844b65a31e0352e3d6588ec6027b65c508ecf73a1",
-      "treeSha256": "a0d33ad9e5b2745b8383dd0455f01557f3b0e4d7cbf57875f0c0cedc8256ce5d",
+      "sha256": "b635eb9b04f95b0b213189f86ed68320ae767dc2f48661e1360ec8fe20e40e42",
+      "treeSha256": "d52cea19889c74a3dcfb3ed5ad9f9338a4c7ae0a2b923e8b0f59af549a83b1a3",
       "entrypoints": [
         "SKILL.md"
       ],
@@ -566,8 +567,8 @@
         "origin": "",
         "ref": ""
       },
-      "sha256": "519b0b2a720cea3de4ee1051b7ab788632346731534b6b2675de935aefb41564",
-      "treeSha256": "86a8aa2a56e860e57ffb7558dfe47d5301ecd8db87eaafd603fb212eeb9245d7",
+      "sha256": "7e3bd4e9119f5ae28e3590cc8b074fc1e97dcbab0c25cc98201bb2ac1313a435",
+      "treeSha256": "470bcbcc0c0561ae87b97d1e1670b4b26feee5db094acb6ea98f9dca20466da3",
       "entrypoints": [
         "SKILL.md"
       ],

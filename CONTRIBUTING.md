@@ -68,6 +68,7 @@ Known limitation: some test files import modules that exist only in the maintain
 
 - We aim to acknowledge a new issue or PR **within about 7 days** and to give a first verdict or a question shortly after. This is best effort by a small team, not a contractual SLA.
 - Error reports are triaged first; good-first-issues are kept genuinely small.
+- Every merged external contribution is credited in the README "Contributors" section: avatar, profile link, and a one-line description of the contribution.
 - If we cannot reproduce something we will ask for details; if an issue goes stale we may close it with an explanation and you can reopen it with new evidence.
 - Disagreements are settled by verification output, not by debate: paste the command and the result.
 

@@ -151,3 +151,6 @@
 | gate-fast | gate-fast.test.mjs | 分级闸门 fast 档：--list 只列不跑；--only 指定测试文件真跑全绿；--only 非 test 目录文件 exit 2；帮助写明 fast 定向 / full=verify-gate --full 且与 Kilo CV 互斥 |
 | weekly-package | weekly-package.test.mjs | 周包脚本纯逻辑：parseLsTree 解析 NUL 条目（空格/中文路径不丢）；decideComponents 无更新跳过、任一 HEAD 变化才打包、--force 全打、V8 不存在不打；closedSince 只收窗口内 done 并按时间排序；CLI --help 零退出 |
 | m3-negative-block（口径更新） | m3-negative-block.test.mjs | 负结论锚升级为每单复盘固定段：retro 与 handoff 两技能同字句，含什么没用/证据哈希/invalidate_when/重试条件 |
+| review-prep（T-676） | review-prep.test.mjs | 确定性审查预扫（吸收 alibaba/open-code-review，Apache-2.0）：name-status/numstat 解析（含 rename/二进制）；文件选择过滤删除/锁文件/二进制；分组小改动集合打包、源+测试同 stem 配对、超大文件独占、字符预算超限降级逐文件；路径规则分层 first-match-wins + merge_system_rule 合并（系统在前）+ 扁平格式兼容；规则规范化 sha256 确定性；manifest 统计与每包规则来源；行级 finding 契约校验（file/line/severity/evidence） |
+| context-slice（T-676） | context-slice.test.mjs | 代码图按需上下文（吸收 tirth8205/code-review-graph，MIT）：导出符号提取、片段截取收口、标识符集合、反向图；切片只取被引用导出（未引用不纳入）、反向依赖锚行、预算超限省略并记录、基线全文 > 切片且有节省比例、markdown 渲染含统计 |
+| review-gate（T-676） | review-gate.test.mjs | 审查闸策略引擎（吸收 openqodex，Apache-2.0）：策略合并与未知键/坏值 fail-closed；触发与配置解耦（manual/pre-push/ci 各自开关与检查集）；findings JSONL 解析（前缀噪音/NO-FINDINGS/坏行）；file:line:title 去重；pass/warn/block 判定与 allowPaths/无效项/maxMajor/缺证据；新增行密钥扫描（删除行不报、file:line 准确）；verdict 渲染 |

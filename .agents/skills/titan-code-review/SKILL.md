@@ -1,9 +1,9 @@
 ---
 name: titan-code-review
 description: "【评审复核】评审分支/PR/未完成改动：规范轴与规格轴并排，不重排不越权改码。触发词：评审 / 复查改动 / 能不能合 / review"
-version: 1.1.0
+version: 1.3.0
 requires: none
-tests: "manual: 拿一个真实 diff 跑双轴评审并核对 Standards 与 Spec 两侧结论"
+tests: "manual: 拿一个真实 diff 跑双轴评审并核对 Standards 与 Spec 两侧结论；T-676 起 Standards 轴先跑 review-prep 预扫（bundle+规则包）"
 provenance: adapted:mattpocock/skills#unversioned-MIT
 ---
 
@@ -39,6 +39,23 @@ git log <fixed-point>..HEAD --oneline
 ```
 
 先确认固定点能解析（`git rev-parse <fixed-point>`）且 diff 非空。坏 ref 或空 diff 要在这里失败，不要带进两个子代理。
+
+### 1.5 确定性预扫（T-676，吸收自 alibaba/open-code-review）
+
+LLM 之前先跑确定性工程，硬约束「不许漏文件、不许位置漂移」：
+
+```bash
+node orchestrator/review-prep.mjs --from <fixed-point> --rules orchestrator/review-rules.json --out tmp/review-prep
+```
+
+它产出 `manifest.json` + 每包 `bundle-<n>.md`：
+
+- **文件选择**：过滤删除/二进制/锁文件/生成物（上游同款语义），留下真正要审的；
+- **分组**：语义相关文件一包（源+测试同 stem、同目录同族），每包 ≤10 文件、超字符预算降级逐文件；
+- **规则匹配**：`review-rules.json` 路径 glob → 规则文本（分层 first-match-wins；`merge_system_rule` 时系统规则与项目规则合并），规则配置 sha256 进 manifest 可复现；
+- **行级 finding 契约**：`{"file","line","endLine","severity","rule","title","detail","evidence"}`。
+
+子代理按 **bundle** 分工：每包一个子代理，包内规则随包下发，不再从零猜规范。
 
 ### 2. 找规格来源
 
@@ -81,6 +98,16 @@ git log <fixed-point>..HEAD --oneline
 - **Middle Man 中间人**：类/函数基本只做转发 → 去掉，直接调用目标。
 - **Refused Bequest 被拒绝的遗赠**：子类忽略/覆盖大部分继承物 → 改用组合，不用继承。
 
+### 3.5 架构与技术债维度（T-676，吸收自 brooks-lint）
+
+功能正确性之外，Standards 轴还 SHOULD 按 `references/architecture-debt-checklist.md` 过一遍：
+
+- **生产代码 6 风险**：R1 认知过载、R2 变更传播、R3 知识重复、R4 意外复杂、R5 依赖混乱、R6 领域模型失真；
+- **测试 6 风险**：T1 晦涩、T2 脆弱、T3 重复、T4 Mock 滥用、T5 覆盖假象、T6 架构错配；
+- 每个 finding 按铁律写：**Symptom → Source → Consequence → Remedy**；证据门槛不满足就不报（相似代码≠重复知识、有层≠意外复杂、高扇出≠依赖混乱）。
+- 债务排序用 Pain × Spread（只排序，不等于 severity）；因子无法证实标 `unknown`，不许编分数。
+- Lean 4 形式化已验证成本过高 → 本批不引入（见清单 §五）。
+
 ### 4. 并行发两个子代理
 
 两个调用**同一条消息一起发**，前台等结果。工具按客户端选：OpenCode 用 Task；其他客户端用 `titan-headless-clients` 技能里的后台调用模板。
@@ -89,6 +116,7 @@ git log <fixed-point>..HEAD --oneline
 
 - diff 命令与 commit 列表。
 - 第 3 步找到的规范文件路径清单，**外加坏味道基线全文**（子代理看不到本技能）。
+- 第 1.5 步 review-prep 产出的对应 bundle prompt（含逐文件匹配规则与行级 finding 契约）。
 - 任务说明："逐文件/逐 hunk 报告：(a) 违反明文规范之处，引用规范文件+规则；(b) 基线坏味道，命名并引用 hunk。区分硬违规与判断题：明文违规可硬，基线永远是判断；仓库明文覆盖基线；工具已强制的跳过。400 字以内。"
 
 **Spec 子代理 prompt** 必含：

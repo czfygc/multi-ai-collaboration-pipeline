@@ -25,6 +25,9 @@
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { join, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseFrontmatter } from './frontmatter.mjs';
+
+export { parseFrontmatter };
 
 export const REQUIRED_FIELDS = Object.freeze([
   'name', 'description', 'version', 'requires', 'tests', 'provenance',
@@ -39,39 +42,7 @@ export const DESCRIPTION_MAX = 1200;
 const REPO_ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 
 // ---------- frontmatter 解析 ----------
-
-export function parseFrontmatter(text) {
-  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n/);
-  if (!m) return { present: false, fields: {}, raw: null };
-  const fields = {};
-  const lines = m[1].split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const kv = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
-    if (!kv) continue;
-    const key = kv[1];
-    const val = kv[2].trim().replace(/^["']|["']$/g, '');
-    if (val !== '') {
-      fields[key] = val;
-      continue;
-    }
-    // 空值 -> 可能是嵌套映射（例：metadata:\n  version: "2.6"）
-    const nested = {};
-    let j = i + 1;
-    for (; j < lines.length; j++) {
-      const sub = lines[j].match(/^\s+([A-Za-z0-9_-]+):\s*(.*)$/);
-      if (!sub) break;
-      nested[sub[1]] = sub[2].trim().replace(/^["']|["']$/g, '');
-    }
-    if (Object.keys(nested).length) {
-      fields[key] = nested;
-      i = j - 1;
-    } else {
-      fields[key] = '';
-    }
-  }
-  return { present: true, fields, raw: m[1] };
-}
+// T-677：块解析与字段视图已收敛到 lib/frontmatter.mjs（本文件 re-export 保持旧 API，行为不变）。
 
 function pickVersion(fields) {
   if (typeof fields.version === 'string' && fields.version !== '') return { value: fields.version, from: 'version' };

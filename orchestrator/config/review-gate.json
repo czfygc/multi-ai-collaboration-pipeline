@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "mode": "warn",
+  "blockSeverities": ["blocker"],
+  "maxMajor": null,
+  "allowPaths": ["archive/evidence/**", "tmp/**"],
+  "requireEvidence": true,
+  "triggers": {
+    "manual": { "enabled": true, "checks": ["findings"] },
+    "pre-push": { "enabled": false, "checks": ["secrets", "findings"] },
+    "ci": { "enabled": true, "checks": ["secrets", "findings"] }
+  }
+}

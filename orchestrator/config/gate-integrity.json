@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "entries": {
+    "orchestrator/verify-gate.mjs": {
+      "sha256": "ff0bcf93795d062a6996b5aeab61f61159565ac1c4b96641041e128b858193ec",
+      "updated_at": "2026-12-13T11:13:05.575Z",
+      "by": "opencode"
+    },
+    "orchestrator/pre-commit-check.mjs": {
+      "sha256": "9cb6b5935761b08777d1d4309735d11d2d9b8d1a283381bbffcba54adbe9166c",
+      "updated_at": "2026-12-14T14:53:23.640Z",
+      "by": "Muse"
+    },
+    "orchestrator/lib/mixed-diff-gate.mjs": {
+      "sha256": "82f6e87e352728f1974ffcc5f7755f7fa0f686af805ca51b36cd9286146a9998",
+      "updated_at": "2026-12-16T13:45:37.220Z",
+      "by": "opencode"
+    },
+    "orchestrator/lib/gate-integrity.mjs": {
+      "sha256": "12696dc2a4b38ce828a76a6997b7fa4092b2ebef6f6d37f6af2fe1aed5c2c036",
+      "updated_at": "2026-11-28T16:37:43.774Z",
+      "by": "opencode"
+    },
+    "orchestrator/lib/sim-ledger.mjs": {
+      "sha256": "c9f141ee118ed3b46b639d7a3fa8636fd2918457a4791dfadc658a73db591217",
+      "updated_at": "2026-11-28T16:37:43.772Z",
+      "by": "opencode"
+    },
+    "orchestrator/lib/promote.mjs": {
+      "sha256": "5dea5b255491c29715a8401060e7c27af7b94243ab6b19e50981e8a4588650aa",
+      "updated_at": "2026-11-28T16:37:43.772Z",
+      "by": "opencode"
+    },
+    "orchestrator/lib/write-gate.mjs": {
+      "sha256": "89c3c7782c5f058ab935c1dd7cb2ababc6cc103fb944684c0c61809f2461b8ea",
+      "updated_at": "2026-11-28T16:37:43.773Z",
+      "by": "opencode"
+    },
+    "orchestrator/lib/run-sweep.mjs": {
+      "sha256": "50b393b96e5e9adc93ec9c1b7117a7a17ee8ddd79ec8175280efb102c5e928b2",
+      "updated_at": "2026-12-13T12:30:00.342Z",
+      "by": "opencode"
+    },
+    "orchestrator/lib/affected-tests.mjs": {
+      "sha256": "a9fff1f6e99bf66de9c021076f7fd46d0e585df7a8bb4d7ae6ae1ce04fc413ba",
+      "updated_at": "2026-11-28T16:37:43.773Z",
+      "by": "opencode"
+    },
+    "orchestrator/run-gate.mjs": {
+      "sha256": "cef823c16d110c8f6e08228eca7773bd4d698b46aa4212346f11058364e72f11",
+      "updated_at": "2026-11-28T16:37:43.781Z",
+      "by": "opencode"
+    },
+    "orchestrator/config/held-out-cases.json": {
+      "sha256": "01b1edfe6fc296f9b27944fc19a9adf8c6444f3aa622f6af5301bfadb170a316",
+      "updated_at": "2026-11-28T16:37:43.782Z",
+      "by": "opencode"
+    },
+    "orchestrator/config/eval-chain-files.json": {
+      "sha256": "da4d994f44e14b80389207afc234bed706d79a28353ef7c2458480076538ada2",
+      "updated_at": "2026-11-28T16:37:43.782Z",
+      "by": "opencode"
+    },
+    "orchestrator/lib/eval-chain-set.mjs": {
+      "sha256": "10b59a1c42886166ee28f150aec49abc43b7f5a2ccfb65d6acb6d07bf09204a0",
+      "updated_at": "2026-11-28T16:37:43.767Z",
+      "by": "opencode"
+    },
+    "orchestrator/lib/repeat-stability.mjs": {
+      "sha256": "d6e545103271192c393db1be44a17dbc67f1e2c2aa5bad8ff20185233aa14dd8",
+      "updated_at": "2026-11-28T16:37:43.769Z",
+      "by": "opencode"
+    },
+    "orchestrator/lib/eval-permissions.mjs": {
+      "sha256": "0a3de7ec6d1823485a7fff07d319c7aac7f33c6b500f2d44be6f184669f8e893",
+      "updated_at": "2026-11-28T16:37:43.770Z",
+      "by": "opencode"
+    },
+    "orchestrator/cmd/eval-permissions.mjs": {
+      "sha256": "435f46c8b7073d21b6ed0d4e8ae2c683f044506468854541dddc43112ccd9d76",
+      "updated_at": "2026-11-28T16:37:43.771Z",
+      "by": "opencode"
+    },
+    "orchestrator/config/repeat-stability.json": {
+      "sha256": "b5db67b6d97ba2e2d4d3f87f149cf444b81d56caa6c366423043ba45b3d32783",
+      "updated_at": "2026-11-28T16:37:43.782Z",
+      "by": "opencode"
+    },
+    "orchestrator/config/eval-permissions.json": {
+      "sha256": "44c9f7d231c8344491d0e81c39c57dda5265928f0562bd769adb0bd8703f7dde",
+      "updated_at": "2026-11-28T16:37:43.782Z",
+      "by": "opencode"
+    },
+    "orchestrator/lib/change-limit.mjs": {
+      "sha256": "93b9bd5ad39f04d29e14a0e12c5e59e772975677f879a15d4a849293d47b5f3b",
+      "updated_at": "2026-11-28T16:37:43.770Z",
+      "by": "opencode"
+    },
+    "orchestrator/lib/cross-seat.mjs": {
+      "sha256": "cea4a532d5ffa0645b10e81ee0e0420c72ba8aba7195502740ed9fbdacb57ef6",
+      "updated_at": "2026-11-28T16:37:43.770Z",
+      "by": "opencode"
+    },
+    "orchestrator/cmd/cross-seat.mjs": {
+      "sha256": "3f0044b2c7ef2ea7439183a887854a8b07db94130f4f847158f558e12cb6faa2",
+      "updated_at": "2026-11-28T16:37:43.771Z",
+      "by": "opencode"
+    },
+    "orchestrator/config/cross-seat.json": {
+      "sha256": "8753253143e357f5ee0db19abe7fda576da409e08a9f2f296b0c9b69b8610229",
+      "updated_at": "2026-11-28T16:37:43.771Z",
+      "by": "opencode"
+    }
+  }
+}

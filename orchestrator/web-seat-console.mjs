@@ -499,5 +499,8 @@ async function main() {
 
 const invokedAsScript = !!process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (invokedAsScript) {
-  main().catch((e) => { console.error(e); process.exit(1); });
+  // T-512 三残留③定版（2026-12-16）：1888 已退役（T-593/T-594）。本文件保留为历史回归夹具，
+  // createConsoleServer 仍可被测试导入；脚本入口一律 fail-fast，绝不再监听端口。
+  console.error('[RETIRED] 9222/1888 已于 2026-12-12 退役（T-593/T-594）；web-seat-console 仅作历史回归夹具，不再启动。');
+  process.exit(2);
 }

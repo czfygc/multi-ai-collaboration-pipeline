@@ -153,6 +153,14 @@ OpenClaw 是用于人机语言交互的外部开源项目——**列入路线图
 
 详见 `CONTRIBUTING.md`。外部贡献者走 **fork + PR**；合并由维护者通过 CI + review 管控。
 
+## 贡献者
+
+感谢让本仓库变得更好的外部贡献者：
+
+- <a href="https://github.com/pragyaonherlaptop"><img src="https://github.com/pragyaonherlaptop.png" width="32" height="32" alt="@pragyaonherlaptop"></a> **[pragyaonherlaptop](https://github.com/pragyaonherlaptop)** —— 从双语 README 中移除过期的测试文件硬编码数量，并把结构表链接到测试目录（[PR #6](https://github.com/czfygc/multi-ai-collaboration-pipeline/pull/6)）。
+
+每个外部贡献合并后都会在此挂名感谢，详见 `CONTRIBUTING.md`。
+
 ## 安全
 
 漏洞报告渠道见 `SECURITY.md`。密钥不进 URL、命令行或对话；走环境变量或本地（已 gitignore）密钥文件。

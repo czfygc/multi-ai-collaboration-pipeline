@@ -1,0 +1,63 @@
+{
+  "schema": "review-rules/v1",
+  "description": "TITAN 审查规则包（review-prep 输入）。格式吸收自 alibaba/open-code-review 的 .opencodereview/rule.json（Apache-2.0）：路径 glob → 规则文本，分层 first-match-wins，merge_system_rule=true 时系统规则与用户规则合并而非替换。规则内容全部来自本仓 AGENTS.md / SHARED_GIT_WORKSPACE_GUIDE.md 的明文约束。",
+  "layers": ["custom", "project", "global"],
+  "system": [
+    {
+      "path": "**/*",
+      "rule": "通用审查基线（所有文件）：\n1. 不得出现密钥/令牌明文（KEY 零明文，M5）；发现即 blocker 并按事故流程处理。\n2. 结论必须带证据锚（命令输出或 file:line）；无证据的断言按 info 处理，不得升级。\n3. 不得引入 curl|bash / iex(iwr) 式边下载边执行；安装须版本钉死。\n4. 被删代码若无替代路径，须确认零调用方（引用扫描证据）。\n5. 文档不得写入真实用户名下的机器路径（发布扫描会拦），用 $env:USERPROFILE / %USERPROFILE%。"
+    },
+    {
+      "path": "**/*.mjs",
+      "rule": "Node ESM 约定：import 用 node: 前缀的内置模块；不得依赖未在 package.json 声明的第三方包；CLI 失败路径必须非零退出码；纯函数优先，副作用集中在入口。"
+    },
+    {
+      "path": "**/*.md",
+      "rule": "文档约定：结论可复算（给命令/路径）；不写密钥；机器路径用环境变量占位；声明完成必须附证据路径（titan-evidence-before-claims）。"
+    }
+  ],
+  "project": [
+    {
+      "path": "orchestrator/**",
+      "merge_system_rule": true,
+      "rule": "编排器改动：改后必跑 `node orchestrator/verify-gate.mjs`（语法+导入+自检+测试）全绿才许提交；单文件不得越 50 KiB 拆分线（超线只减不增）；新增逻辑必须有 orchestrator/test/ 下回归测试并登记 SUITES.md；不得改动判据/阈值/闸门本体（M5 禁自改）。"
+    },
+    {
+      "path": "orchestrator/test/**",
+      "merge_system_rule": true,
+      "rule": "测试约定：新 suite 必须登记 SUITES.md；断言必须能区分对错（禁恒真断言/禁把 bug 写成期望）；失败信息要能定位；不得依赖网络或本机时钟。"
+    },
+    {
+      "path": "{ISSUE_REGISTRY.json,registry.d/**,work-orders.json,limits.json}",
+      "rule": "台账类：禁止手改快照（ISSUE_REGISTRY.json 是派生物，真相在 registry.d/）；写入必须走 `node orchestrator/edit-issue.mjs`（内置高风险写确认闸）；改前查撞单（同文件不得有他人 in_progress）。"
+    },
+    {
+      "path": ".agents/skills/**",
+      "rule": "技能约定：SKILL.md 的 name 必须与目录名一致（小写字母数字连字符）；改后必跑 `node orchestrator/skill-manifest.mjs apply`；技能必须挂到触发点（skill-wiring 测试）；正文给流程与判据，不堆空话。"
+    },
+    {
+      "path": ".agents/sop/**",
+      "rule": "SOP 地图约定：只编排顺序/门控/交接物，细节指回权威源（AGENTS.md / 技能 / 台账）；不重复造已有机制；新增单元须登记 sop-workspace.yaml。"
+    },
+    {
+      "path": "AGENTS.md",
+      "rule": "宪法级文件：属修宪，只能加强不能丢失既有约束；改动须用户拍板并走高风险写确认闸；不得为省事删规则。"
+    },
+    {
+      "path": "titan-memory/**",
+      "rule": "记忆库：密钥零明文；CORE.md 有长度上限（<=3000 字符），长知识放 core/notes/ 或 notes/；召回路径必须归一为原生分隔符。"
+    },
+    {
+      "path": "archive/evidence/**",
+      "rule": "证据库：只增不删；证据必须可复算（命令 + 输出），不得把一次性脚本伪装成证据；CV 证据必须有 headless 收据头或 VERDICT 行。"
+    },
+    {
+      "path": "HARNESS/**",
+      "rule": "Harness 客户端：改动不得破坏四端共享约定；不得提交运行时数据（profile/cache/data）；配置变更以合并不覆盖方式写。"
+    },
+    {
+      "path": "publish/**",
+      "rule": "发布树：由 publish-sync.mjs 从 PUBLISH_SYNC.json 派生，禁手改；发布前对账他人未提交工作。"
+    }
+  ]
+}

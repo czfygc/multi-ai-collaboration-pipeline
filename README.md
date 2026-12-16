@@ -154,6 +154,14 @@ OpenClaw is an external open-source project for human-computer language interact
 
 See `CONTRIBUTING.md`. External contributors go through **fork + PR**; merges are controlled by maintainers through CI + review.
 
+## Contributors
+
+External contributors who made this repository better:
+
+- <a href="https://github.com/pragyaonherlaptop"><img src="https://github.com/pragyaonherlaptop.png" width="32" height="32" alt="@pragyaonherlaptop"></a> **[pragyaonherlaptop](https://github.com/pragyaonherlaptop)** — removed the stale hard-coded test-file count from both READMEs and linked the structure table to the test directory ([PR #6](https://github.com/czfygc/multi-ai-collaboration-pipeline/pull/6)).
+
+Every merged external contribution is credited here. See `CONTRIBUTING.md`.
+
 ## Security
 
 Vulnerability reporting channels see `SECURITY.md`. Secrets never go in URLs, command-line args, or conversations; use environment variables or a local (git-ignored) secrets file.

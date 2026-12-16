@@ -1,0 +1,14 @@
+workspace_version: "0.3"
+name: "titan-routing"
+trails_file: "trails.log"
+masters:
+  - SOP.md
+registry:
+  guardrails: units/guardrails.sop.md
+  mount-brief: units/mount-brief.sop.md
+  positive-loop: units/positive-loop.sop.md
+  verify-gate: units/verify-gate.sop.md
+  close-retro: units/close-retro.sop.md
+  publish-sync: units/publish-sync.sop.md
+  weekly-package: units/weekly-package.sop.md
+  loop-design: units/loop-design.sop.md
