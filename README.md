@@ -19,15 +19,15 @@ Alpha, not production-grade — but the whole loop is real, runnable, and audita
 > Seats are composed per cycle: web-AI seats design and review, local coding clients implement, and an extra web-AI hot spare absorbs UI churn so the review quorum never shrinks (it does not take part in every review). The exact seat count is a deployment choice, not a fixed promise.
 
 ```
- Stage 1 · Design & decomposition        Stage 2 · Implementation        Stage 3 · Review gate
-┌─────────────────────────────┐    ┌──────────────────────────────┐    ┌──────────────────────────┐
-│  web-AI seats (multi)        │    │  local coding clients        │    │  full-quorum review       │
-│  ├ review seats:             │───▶│  deepseek Harness            │───▶│  web reviewers          │
-│  │  propose solution,       │    │  OpenCode                    │    │  + local reviewers      │
-│  │  decompose the project   │    │  Cline                       │    │  = full pass required    │
-│  └ hot-spare seat            │    │  Kilo Code                   │    │  before merge            │
-│    (absorbs web-AI churn)   │    │  write the actual code       │    │                          │
-└─────────────────────────────┘    └──────────────────────────────┘    └──────────────────────────┘
+Stage 1 · Design & decomposition      Stage 2 · Implementation              Stage 3 · Review gate
+┌────────────────────────────────────┐   ┌────────────────────────────────────┐   ┌────────────────────────────────────┐
+│ web-AI seats (multi)               │   │ local coding clients               │   │ full-quorum review                 │
+│ ├ review seats:                    │   │ deepseek Harness                   │   │ web reviewers                      │
+│ │  propose solution,               │──▶│ OpenCode                           │──▶│ + local reviewers                  │
+│ │  decompose the project           │   │ Cline                              │   │ = full pass required               │
+│ └ hot-spare seat                   │   │ Kilo Code                          │   │ before merge                       │
+│ (absorbs web-AI churn)             │   │ write the actual code              │   │                                    │
+└────────────────────────────────────┘   └────────────────────────────────────┘   └────────────────────────────────────┘
 ```
 
 1. **Web seats design.** Independent web-AI seats produce the solution and break the project into verifiable work items. A **dedicated hot spare** — web AI is volatile (UI redesigns, CAPTCHAs, session drops), and the spare absorbs that churn so the review quorum never shrinks.
