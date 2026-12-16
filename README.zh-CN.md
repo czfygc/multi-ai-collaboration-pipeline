@@ -1,5 +1,9 @@
 # 多 AI 协作流水线 —— 不写代码，也能把项目从设计做到落地
 
+[![CI](https://github.com/czfygc/multi-ai-collaboration-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/czfygc/multi-ai-collaboration-pipeline/actions/workflows/ci.yml)
+
+> **发现 bug、文档写错、或示例跑不通？欢迎开 issue 报错。** 目前最需要的贡献是「查错」，不是收藏。范围小、边界清楚的修复会挂上 [`good first issue`](https://github.com/czfygc/multi-ai-collaboration-pipeline/labels/good%20first%20issue) 标签；怎么跑检查、多久会得到回应，见 `CONTRIBUTING.md`。
+
 > **[English](README.md) | [简体中文](README.zh-CN.md)**
 
 ## 解决什么问题？
@@ -104,17 +108,18 @@ npm install
 > **不懂代码？从这里开始：[使用说明（中文）](USAGE_GUIDE.zh-CN.md) / [Usage Guide (English)](USAGE_GUIDE.md)** —— 从安装到做出第一个项目，全步骤讲解，无需写代码。
 
 ```powershell
-# 1. 语法检查（全库 .mjs）
+# 1. 语法检查（你改动的文件）
 node --check orchestrator/orchestrate.mjs
 
-# 2. 完整验证闸门（语法+导入+CLI+测试+自检+体量）
-node orchestrator/verify-gate.mjs
+# 2. 公开树上可用的检查（与公开 CI 一致）
+node orchestrator/skill-quality.mjs --strict
+node orchestrator/artifact-gate.mjs license --root .
 
-# 3. 跑 gate 测试
-node --test orchestrator/test/
+# 3. 针对你改的模块跑单个测试文件
+node --test orchestrator/test/<name>.test.mjs
 ```
 
-预期：`verify-gate.mjs` 退出码 `0`，`[GATE] RESULT: OK`。全部基础验证（语法、导入、CLI、测试、自检、体量）**无需任何浏览器**——CDP 浏览器仅网页 AI 审查流（`--review` / `--scan` 的网页席）需要。
+本仓库是维护者工作区的公开子集。完整工作区闸门（`node orchestrator/verify-gate.mjs`）依赖未发布的内部模块，属维护者侧检查，在干净克隆里可能直接报 `ERR_MODULE_NOT_FOUND`。同理，少数测试文件会导入未发布的模块：若某个你没碰过的测试报 `ERR_MODULE_NOT_FOUND`，那是公开子集的已知限制，不是你改坏了。公开 CI 负责验证公开面上能跑的部分：技能质量、交付闸、密钥扫描。详见 `CONTRIBUTING.md`。
 
 ## 当前状态（Alpha / 未生产级）
 

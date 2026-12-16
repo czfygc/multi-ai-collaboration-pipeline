@@ -1,22 +1,45 @@
 ---
 name: Bug report
-about: Create a bug report to help us improve
+about: Something is broken - a command fails, a doc statement is wrong, an example does not run
+title: ''
+labels: bug
+assignees: ''
 ---
 
-## Description
+## What did you run?
 
-Describe the bug clearly and concisely.
+<!-- Exact command, and the file + line if the problem is in the docs. -->
 
-## Steps to Reproduce
-1. Run command `...`
-2. Observe `...`
-3. Expected behavior `...`
+```powershell
+# paste the command here
+```
+
+## What did you expect?
+
+## What happened instead?
+
+<!-- Paste the error output. Redact tokens, keys and personal paths. -->
+
+```text
+# paste the output here
+```
+
+## Where is the problem?
+
+- [ ] docs (wrong or stale statement, broken link)
+- [ ] example (a command in README / USAGE_GUIDE does not work)
+- [ ] code (`orchestrator/...`)
+- [ ] test (fails, flaky, or missing)
+- [ ] something else
 
 ## Environment
-- Client: DeepSeek Harness / OpenCode / Cline / Kilo Code
-- Node version: `node -v`
-- OS: Windows
 
-## Verification Evidence
+- OS:
+- Node version (`node -v`):
+- Commit / version:
+- Client, if relevant: DeepSeek Harness / OpenCode / Cline / Kilo Code
 
-Paste the output or failure excerpt from `node orchestrator/verify-gate.mjs`.
+## Checklist
+
+- [ ] I searched the existing issues
+- [ ] I did not paste any real token, key, or password

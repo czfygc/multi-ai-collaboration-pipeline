@@ -1,5 +1,9 @@
 # Multi-AI Collaboration Pipeline — Ship Your Project Without Writing Code
 
+[![CI](https://github.com/czfygc/multi-ai-collaboration-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/czfygc/multi-ai-collaboration-pipeline/actions/workflows/ci.yml)
+
+> **Found a bug, a wrong statement in the docs, or an example that does not run? Please open an issue.** Error reports are the most valuable contribution right now — more than stars. Small, well-scoped fixes are labeled [`good first issue`](https://github.com/czfygc/multi-ai-collaboration-pipeline/labels/good%20first%20issue); `CONTRIBUTING.md` explains how to run checks and what response to expect.
+
 > **[English](README.md) | [简体中文](README.zh-CN.md)**
 
 ## What problem does this solve?
@@ -105,17 +109,18 @@ npm install
 > **Not a programmer? Start here: [Usage Guide (English)](USAGE_GUIDE.md) / [使用说明（中文）](USAGE_GUIDE.zh-CN.md)** — a step-by-step walkthrough from install to your first shipped project, without writing code.
 
 ```powershell
-# 1. Syntax check (all .mjs files)
+# 1. Syntax check (the file you changed)
 node --check orchestrator/orchestrate.mjs
 
-# 2. Full validation gate (syntax + import + CLI + test + self-check + size)
-node orchestrator/verify-gate.mjs
+# 2. Checks that work on this public tree (same as public CI)
+node orchestrator/skill-quality.mjs --strict
+node orchestrator/artifact-gate.mjs license --root .
 
-# 3. Run gate tests
-node --test orchestrator/test/
+# 3. Targeted test for the module you touched
+node --test orchestrator/test/<name>.test.mjs
 ```
 
-Expected: `verify-gate.mjs` exits with code `0`, `[GATE] RESULT: OK`. All base checks (syntax, import, CLI, test, self-check, size) run **without any browser** — the CDP browser is only needed for the web-AI review flow (`--review` / `--scan` web seats).
+This repository is a curated public subset of the maintainer workspace. The full-workspace gate (`node orchestrator/verify-gate.mjs`) resolves modules that are not published here, so it is a maintainer-side check and may stop with `ERR_MODULE_NOT_FOUND` in a clean clone. Likewise, a few test files import maintainer-only modules: if a test fails with `ERR_MODULE_NOT_FOUND` for a file you did not touch, that is a known limitation of the subset, not your change. Public CI validates what can run here: skill quality, delivery gates, and the secret scan. `CONTRIBUTING.md` has the details.
 
 ## Status (Alpha / not production-grade)
 

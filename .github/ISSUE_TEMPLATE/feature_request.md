@@ -1,16 +1,23 @@
 ---
-name: Feature request
-about: Suggest a new feature
+name: Improvement suggestion
+about: Suggest a clearer doc, a better example, a missing test, or a new feature
+title: ''
+labels: enhancement
+assignees: ''
 ---
 
-## Feature Description
+## What is the problem?
 
-What feature do you want? What problem does it solve?
+<!-- What is confusing, missing, fragile, or slower than it should be? -->
 
-## Alternatives
+## What do you suggest?
 
-Have you considered other approaches?
+## Where?
 
-## Additional Context
+<!-- File, section, command, or module. -->
 
-Any related issue / registry entry?
+## Alternatives considered
+
+## Additional context
+
+<!-- Links, related issues, screenshots. Never paste real secrets. -->
