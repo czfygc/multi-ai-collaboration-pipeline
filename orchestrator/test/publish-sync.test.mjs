@@ -61,9 +61,11 @@ test('public sources: no local absolute-path defaults (T-682)', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
   const files = [
     'orchestrator/tools/dsh-deliver.mjs',
+    'orchestrator/tools/dsh-lean-guard.mjs',
     'orchestrator/web-seat-console.mjs',
     'orchestrator/weekly-package.mjs',
     'orchestrator/weekly-upload.mjs',
+    'orchestrator/weekly-sync.mjs',
     '.agents/skills/find-a-way/references/vetting.md',
   ];
   const bad = [];

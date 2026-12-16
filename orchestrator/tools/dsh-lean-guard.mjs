@@ -39,8 +39,8 @@ const REPO_ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 // Windows PowerShell 5.1 querying Get-NetTCPConnection takes >5s under load here
 // (measured 5515ms), which made ownerPid() return null -> OWNER_PID=?.
 // Prefer PowerShell 7 (~2300ms); fall back to 5.1 only when 7 is absent.
-const PS_EXE = existsSync('C:\\Program Files\\PowerShell\\7\\pwsh.exe')
-  ? 'C:\\Program Files\\PowerShell\\7\\pwsh.exe' : 'powershell';
+const PS_EXE = process.env.TITAN_PS_EXE
+  || (spawnSync('pwsh', ['-NoProfile', '-Command', 'exit 0'], { stdio: 'ignore' }).status === 0 ? 'pwsh' : 'powershell');
 const PS_TIMEOUT_MS = 12000;
 const PORT = Number(process.env.TITAN_DSH_LEAN_PORT || 3081);
 const PROFILE = process.env.TITAN_DSH_LEAN_PROFILE || 'web-lean';
