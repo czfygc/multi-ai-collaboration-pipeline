@@ -31,25 +31,24 @@ Prerequisites: Node.js >= 18 (CI uses Node 20) and npm.
 npm install
 ```
 
-Public-tree checks (these are the same ones public CI runs):
+Public-tree checks (these are the same ones public CI runs — skill quality + third-party license attribution gate):
 
 ```powershell
 # Syntax-check the files you changed
 node --check orchestrator/orchestrate.mjs
 
-# Skill quality gate
-node orchestrator/skill-quality.mjs --strict
-
-# Third-party license attribution gate
-node orchestrator/artifact-gate.mjs license --root .
+# Skill quality + third-party license attribution gate
+npm run check
 ```
 
-Tests are Node's built-in runner. Run the file that covers the module you touched:
+Tests use Node's built-in runner:
 
 ```powershell
+# Run all test files
+npm test
+
+# Or run a single test file covering the module you touched
 node --test orchestrator/test/<name>.test.mjs
-# or several at once:
-node --test "orchestrator/test/*.test.mjs"
 ```
 
 Known limitation: some test files import modules that exist only in the maintainer workspace, so they fail here with `ERR_MODULE_NOT_FOUND`. If that error names a file you did not touch, it is not your change. The full-workspace gate `node orchestrator/verify-gate.mjs` has the same limitation and is a maintainer-side check; it is intentionally not part of public CI.
