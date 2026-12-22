@@ -4,6 +4,10 @@
   "description": "Multi-AI Collaboration Pipeline — design, implement and review a project with multiple AI seats",
   "license": "Apache-2.0",
   "private": true,
+  "scripts": {
+    "check": "node orchestrator/skill-quality.mjs --strict && node orchestrator/artifact-gate.mjs license --root .",
+    "test": "node --test \"orchestrator/test/*.test.mjs\""
+  },
   "dependencies": {
     "@playwright/mcp": "^0.0.83",
     "chrome-remote-interface": "^0.34.0",
