@@ -356,7 +356,7 @@ Define each icon as `<g id="ico-…">` in `<defs>`, drawn at translate(cx, cy) w
 - `ico-key` — identity / IDP
 - `ico-monitoring` (chart-line) — observability stack
 
-If you need more icons, browse `assets/icons.html` and define matching `<symbol>` blocks.
+For more icons, use the [icon primitives](primitive-icons.md) and define matching `<symbol>` blocks.
 
 ---
 
