@@ -70,7 +70,7 @@ One part at most wears the accent, under the SKILL.md rule of 1 to 2 focal eleme
 
 ## Optional motion
 
-An exploded view may open as the assembled object and explode once, because watching the parts lift shows how they fit together. Use the pinned controller from `assets/template-motion.html` in `reveal` mode, per `animation.md`:
+Use the exploded frame as the static diagram. With a compatible controller, `reveal` mode can show how the parts lift from their assembled positions.
 
 - The source file is the exploded frame. Every part group carries `data-motion-item`, a `data-step` counted from the top level down (top level lifts first), and `style="--lift:Npx"` where `N` is the part's exploded `z` minus its assembled `z`. In this projection a straight-up move in model space is a straight-up move on screen, so one `translateY(var(--lift))` is the whole explode.
 - The bottom level does not move. Its label and the trace lines arrive together as the last step.
